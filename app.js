@@ -92,7 +92,7 @@ async function loadAllocationModule() {
 
       <label>Numbering Year</label>
       <input type="number" id="numberingYear"
-        value="${new Date().getFullYear()}">
+        value="${new Date().getFullYear()}" required>
 
       <label>Allocated To</label>
       <input id="allocatedTo" required>
@@ -142,41 +142,51 @@ async function saveOfflineAllocation(event) {
     return;
   }
 
-  const existing = await getAllRecords("allocations");
-
-  const overlap = existing.some(item =>
-    item.status === "ACTIVE" &&
-    item.project.toLowerCase() === project.toLowerCase() &&
-    item.prefix === prefix &&
-    item.includeYear === includeYear &&
-    (!includeYear || item.numberingYear === numberingYear) &&
-    startNumber <= item.endNumber &&
-    endNumber >= item.startNumber
-  );
-
-  if (overlap) {
-    message.textContent = "This allocation overlaps an existing active range.";
+  if (includeYear &&
+      (!Number.isInteger(numberingYear) ||
+       numberingYear < 2000 || numberingYear > 2100)) {
+    message.textContent = "Please enter a valid numbering year.";
     return;
   }
 
-  const allocation = {
-    allocationId: "ALLOC-" + Date.now(),
-    project,
-    prefix,
-    digits,
-    startNumber,
-    endNumber,
-    includeYear,
-    numberingYear,
-    nextNumber: startNumber,
-    allocatedTo,
-    status: "ACTIVE",
-    createdAt: new Date().toISOString()
-  };
-
   try {
+    const existing = await getAllRecords("allocations");
+
+    const overlap = existing.some(item =>
+      item.status === "ACTIVE" &&
+      item.project.toLowerCase() === project.toLowerCase() &&
+      item.prefix === prefix &&
+      item.includeYear === includeYear &&
+      (!includeYear || item.numberingYear === numberingYear) &&
+      startNumber <= item.endNumber &&
+      endNumber >= item.startNumber
+    );
+
+    if (overlap) {
+      message.textContent =
+        "This allocation overlaps an existing active range.";
+      return;
+    }
+
+    const allocation = {
+      allocationId: "ALLOC-" + Date.now(),
+      project,
+      prefix,
+      digits,
+      startNumber,
+      endNumber,
+      includeYear,
+      numberingYear,
+      nextNumber: startNumber,
+      allocatedTo,
+      status: "ACTIVE",
+      createdAt: new Date().toISOString()
+    };
+
     await saveRecord("allocations", allocation);
-    message.textContent = "Allocation saved successfully on this device.";
+
+    message.textContent =
+      "Allocation saved successfully on this device.";
 
     document.getElementById("allocationForm").reset();
     document.getElementById("numberingYear").value =
@@ -184,9 +194,10 @@ async function saveOfflineAllocation(event) {
 
     await displayAllocations();
     await refreshDashboard();
+
   } catch (error) {
     console.error(error);
-    message.textContent = "Unable to save allocation.";
+    message.textContent = "Unable to save allocation. Please try again.";
   }
 }
 
@@ -229,7 +240,8 @@ async function loadRegistrationModule() {
       </select>
 
       <label>Sample ID</label>
-      <input id="generatedSampleId" readonly placeholder="Select project first">
+      <input id="generatedSampleId" readonly
+        placeholder="Select project first">
 
       <label>Sample Type</label>
       <select id="sampleType" required>
@@ -256,22 +268,41 @@ async function loadRegistrationModule() {
       <label>Comments</label>
       <textarea id="sampleComments" rows="3"></textarea>
 
+      <hr>
       <h3>GPS Coordinates</h3>
 
-      <button type="button" onclick="captureGPS()">
+      <label>GPS Capture Method</label>
+      <select id="gpsMethod">
+        <option value="AUTOMATIC">Automatic GPS Capture</option>
+        <option value="MANUAL">Manual GPS Entry</option>
+      </select>
+
+      <p id="gpsMethodHelp">
+        Use automatic capture when your device can provide a GPS location.
+      </p>
+
+      <button type="button" id="captureGPSButton"
+        onclick="captureGPS()">
         Capture GPS Location
       </button>
 
       <label>Latitude</label>
-      <input id="gpsLatitude" readonly>
+      <input id="gpsLatitude" type="number"
+        step="any" placeholder="e.g. -13.9500" required>
 
       <label>Longitude</label>
-      <input id="gpsLongitude" readonly>
+      <input id="gpsLongitude" type="number"
+        step="any" placeholder="e.g. 33.7833" required>
 
       <label>GPS Accuracy (metres)</label>
-      <input id="gpsAccuracy" readonly>
+      <input id="gpsAccuracy" type="number"
+        step="any" min="0.1" placeholder="e.g. 5" required>
 
-      <p id="gpsMessage"></p>
+      <p id="gpsMessage">
+        Select your preferred GPS capture method.
+      </p>
+
+      <hr>
 
       <button type="submit">Save Sample Offline</button>
 
@@ -290,9 +321,64 @@ async function loadRegistrationModule() {
   document.getElementById("sampleForm")
     .addEventListener("submit", saveOfflineSample);
 
+  document.getElementById("gpsMethod")
+    .addEventListener("change", updateGPSMethod);
+
+  updateGPSMethod();
+
   await loadRegistrationAllocations();
   await loadRegisteredSamples();
 }
+
+/* =====================================
+   GPS METHOD SELECTION
+===================================== */
+
+function updateGPSMethod() {
+  const method = document.getElementById("gpsMethod").value;
+
+  const latitude = document.getElementById("gpsLatitude");
+  const longitude = document.getElementById("gpsLongitude");
+  const accuracy = document.getElementById("gpsAccuracy");
+
+  const button = document.getElementById("captureGPSButton");
+  const help = document.getElementById("gpsMethodHelp");
+  const message = document.getElementById("gpsMessage");
+
+  if (method === "MANUAL") {
+    latitude.readOnly = false;
+    longitude.readOnly = false;
+    accuracy.readOnly = false;
+
+    button.style.display = "none";
+
+    help.textContent =
+      "Enter coordinates obtained from a GPS device or another GPS application.";
+
+    message.textContent =
+      "Manual GPS entry selected. Enter latitude, longitude and accuracy.";
+  } else {
+    latitude.readOnly = true;
+    longitude.readOnly = true;
+    accuracy.readOnly = true;
+
+    button.style.display = "inline-block";
+
+    help.textContent =
+      "Use automatic capture when your device can provide a GPS location.";
+
+    message.textContent =
+      "Select Capture GPS Location to obtain coordinates.";
+  }
+
+  latitude.value = "";
+  longitude.value = "";
+  accuracy.value = "";
+}
+
+/* =====================================
+   LOAD AVAILABLE ALLOCATIONS
+===================================== */
 
 async function loadRegistrationAllocations() {
   const select = document.getElementById("registrationAllocation");
@@ -307,14 +393,17 @@ async function loadRegistrationAllocations() {
 
   active.forEach(item => {
     const option = document.createElement("option");
+
     option.value = item.allocationId;
     option.textContent =
       `${item.project} (${item.prefix}) - ${item.endNumber - item.nextNumber + 1} IDs remaining`;
+
     select.appendChild(option);
   });
 
   if (!active.length) {
-    select.innerHTML = '<option value="">No active allocations available</option>';
+    select.innerHTML =
+      '<option value="">No active allocations available</option>';
   }
 }
 
@@ -324,7 +413,10 @@ async function prepareNextSampleId() {
 
   const allocation = await getRecord("allocations", allocationId);
 
-  if (!allocation) return;
+  if (!allocation) {
+    document.getElementById("generatedSampleId").value = "";
+    return;
+  }
 
   const number = String(allocation.nextNumber)
     .padStart(allocation.digits, "0");
@@ -338,11 +430,22 @@ async function prepareNextSampleId() {
   document.getElementById("generatedSampleId").value = sampleId;
 }
 
+/* =====================================
+   AUTOMATIC GPS CAPTURE
+===================================== */
+
 function captureGPS() {
   const message = document.getElementById("gpsMessage");
 
+  if (document.getElementById("gpsMethod").value !== "AUTOMATIC") {
+    message.textContent =
+      "Select Automatic GPS Capture to use this function.";
+    return;
+  }
+
   if (!navigator.geolocation) {
-    message.textContent = "GPS is not supported by this device.";
+    message.textContent =
+      "GPS is not supported by this device. Select Manual GPS Entry instead.";
     return;
   }
 
@@ -362,10 +465,22 @@ function captureGPS() {
       message.textContent =
         `GPS captured. Accuracy: ${Math.round(position.coords.accuracy)} metres.`;
     },
+
     error => {
+      let explanation = error.message;
+
+      if (error.code === 1) {
+        explanation = "Location permission was denied.";
+      } else if (error.code === 2) {
+        explanation = "Your device could not determine its location.";
+      } else if (error.code === 3) {
+        explanation = "GPS capture timed out.";
+      }
+
       message.textContent =
-        "GPS capture failed: " + error.message;
+        explanation + " You can select Manual GPS Entry instead.";
     },
+
     {
       enableHighAccuracy: true,
       timeout: 120000,
@@ -373,6 +488,10 @@ function captureGPS() {
     }
   );
 }
+
+/* =====================================
+   SAVE GEOLOGICAL SAMPLE
+===================================== */
 
 async function saveOfflineSample(event) {
   event.preventDefault();
@@ -382,84 +501,134 @@ async function saveOfflineSample(event) {
   const allocationId =
     document.getElementById("registrationAllocation").value;
 
-  const allocation = await getRecord("allocations", allocationId);
-
-  if (!allocation || allocation.status !== "ACTIVE") {
-    message.textContent = "Please select a valid active allocation.";
-    return;
-  }
-
-  if (allocation.nextNumber > allocation.endNumber) {
-    message.textContent = "This allocation has no remaining Sample IDs.";
-    return;
-  }
-
-  const expectedNumber = String(allocation.nextNumber)
-    .padStart(allocation.digits, "0");
-
-  let expectedId = `${allocation.prefix}-${expectedNumber}`;
-
-  if (allocation.includeYear) {
-    expectedId += `/${allocation.numberingYear}`;
-  }
-
-  const sampleId =
-    document.getElementById("generatedSampleId").value;
-
-  if (sampleId !== expectedId) {
-    message.textContent =
-      "Sample ID has changed. Please reselect the allocation.";
-    return;
-  }
-
-  const latitude = document.getElementById("gpsLatitude").value;
-  const longitude = document.getElementById("gpsLongitude").value;
-  const accuracy = document.getElementById("gpsAccuracy").value;
-
-  if (!latitude || !longitude || !accuracy) {
-    message.textContent = "Please capture the GPS location before saving.";
-    return;
-  }
-
-  if (Number(accuracy) > 10) {
-    message.textContent =
-      "GPS accuracy is greater than 10 metres. Please capture a better location.";
-    return;
-  }
-
-  const sample = {
-    sampleId,
-    allocationId,
-    project: allocation.project,
-    sampleType: document.getElementById("sampleType").value,
-    samplingSite: document.getElementById("samplingSite").value.trim(),
-    registeredBy: document.getElementById("registeredBy").value.trim(),
-    samplingMethod: document.getElementById("samplingMethod").value.trim(),
-    sampleColour: document.getElementById("sampleColour").value.trim(),
-    geologicalDescription:
-      document.getElementById("geologicalDescription").value.trim(),
-    comments: document.getElementById("sampleComments").value.trim(),
-    latitude: Number(latitude),
-    longitude: Number(longitude),
-    gpsAccuracy: Number(accuracy),
-    capturedAt: new Date().toISOString(),
-    syncStatus: "PENDING",
-    syncAttempts: 0
-  };
-
-  if (!sample.sampleType || !sample.samplingSite || !sample.registeredBy) {
-    message.textContent = "Complete all required sample details.";
-    return;
-  }
-
-  const existingSample = await getSampleById(sampleId);
-
-  if (existingSample) {
-    message.textContent = "This Sample ID has already been registered.";
-    return;
-  }
-
   try {
+    const allocation = await getRecord("allocations", allocationId);
+
+    if (!allocation || allocation.status !== "ACTIVE") {
+      message.textContent = "Please select a valid active allocation.";
+      return;
+    }
+
+    if (allocation.nextNumber > allocation.endNumber) {
+      message.textContent =
+        "This allocation has no remaining Sample IDs.";
+      return;
+    }
+
+    const expectedNumber = allocation.nextNumber;
+
+    const expectedId =
+      `${allocation.prefix}-${String(expectedNumber)
+        .padStart(allocation.digits, "0")}` +
+      (allocation.includeYear ? `/${allocation.numberingYear}` : "");
+
+    const sampleId =
+      document.getElementById("generatedSampleId").value;
+
+    if (sampleId !== expectedId) {
+      message.textContent =
+        "Sample ID has changed. Please reselect the allocation.";
+      return;
+    }
+
+    const latitudeText =
+      document.getElementById("gpsLatitude").value.trim();
+
+    const longitudeText =
+      document.getElementById("gpsLongitude").value.trim();
+
+    const accuracyText =
+      document.getElementById("gpsAccuracy").value.trim();
+
+    if (latitudeText === "" ||
+        longitudeText === "" ||
+        accuracyText === "") {
+      message.textContent =
+        "Please provide latitude, longitude and GPS accuracy.";
+      return;
+    }
+
+    const latitude = Number(latitudeText);
+    const longitude = Number(longitudeText);
+    const accuracy = Number(accuracyText);
+
+    if (!Number.isFinite(latitude) ||
+        latitude < -90 || latitude > 90) {
+      message.textContent =
+        "Invalid latitude. Latitude must be between -90 and 90.";
+      return;
+    }
+
+    if (!Number.isFinite(longitude) ||
+        longitude < -180 || longitude > 180) {
+      message.textContent =
+        "Invalid longitude. Longitude must be between -180 and 180.";
+      return;
+    }
+
+    if (!Number.isFinite(accuracy) || accuracy <= 0) {
+      message.textContent =
+        "Please enter a valid GPS accuracy greater than zero.";
+      return;
+    }
+
+    if (accuracy > 10) {
+      message.textContent =
+        "GPS accuracy is greater than 10 metres. Please obtain a more accurate location.";
+      return;
+    }
+
+    const sampleType =
+      document.getElementById("sampleType").value;
+
+    const samplingSite =
+      document.getElementById("samplingSite").value.trim();
+
+    const registeredBy =
+      document.getElementById("registeredBy").value.trim();
+
+    if (!sampleType || !samplingSite || !registeredBy) {
+      message.textContent =
+        "Complete all required sample details.";
+      return;
+    }
+
+    const sample = {
+      sampleId,
+      allocationId,
+      project: allocation.project,
+      sampleType,
+      samplingSite,
+      registeredBy,
+      samplingMethod:
+        document.getElementById("samplingMethod").value.trim(),
+      sampleColour:
+        document.getElementById("sampleColour").value.trim(),
+      geologicalDescription:
+        document.getElementById("geologicalDescription").value.trim(),
+      comments:
+        document.getElementById("sampleComments").value.trim(),
+
+      latitude,
+      longitude,
+      gpsAccuracy: accuracy,
+
+      gpsMethod:
+        document.getElementById("gpsMethod").value,
+
+      capturedAt: new Date().toISOString(),
+      syncStatus: "PENDING",
+      syncAttempts: 0
+    };
+
+    const existingSample = await getSampleById(sampleId);
+
+    if (existingSample) {
+      message.textContent =
+        "This Sample ID has already been registered.";
+      return;
+    }
+
     const db = await openDatabase();
 
     await new Promise((resolve, reject) => {
@@ -471,21 +640,60 @@ async function saveOfflineSample(event) {
       const sampleStore = transaction.objectStore("samples");
       const allocationStore = transaction.objectStore("allocations");
 
-      sampleStore.add(sample);
+      const allocationRequest =
+        allocationStore.get(allocationId);
 
-      allocation.nextNumber += 1;
-      allocationStore.put(allocation);
+      let failure = null;
 
-      transaction.oncomplete = resolve;
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
+      allocationRequest.onsuccess = () => {
+        const currentAllocation = allocationRequest.result;
+
+        if (
+          !currentAllocation ||
+          currentAllocation.status !== "ACTIVE" ||
+          currentAllocation.nextNumber !== expectedNumber ||
+          currentAllocation.nextNumber > currentAllocation.endNumber
+        ) {
+          failure = new Error(
+            "The allocation has changed. Please select the project again."
+          );
+
+          transaction.abort();
+          return;
+        }
+
+        sampleStore.add(sample);
+
+        currentAllocation.nextNumber += 1;
+        allocationStore.put(currentAllocation);
+      };
+
+      allocationRequest.onerror = () => {
+        failure = allocationRequest.error;
+        transaction.abort();
+      };
+
+      transaction.oncomplete = () => resolve();
+
+      transaction.onerror = () => {
+        reject(failure || transaction.error ||
+          new Error("Sample transaction failed."));
+      };
+
+      transaction.onabort = () => {
+        reject(failure || transaction.error ||
+          new Error("Sample transaction was cancelled."));
+      };
     });
 
     message.textContent =
       `Sample ${sampleId} saved successfully on this device.`;
 
     document.getElementById("sampleForm").reset();
+
     document.getElementById("generatedSampleId").value = "";
+
+    updateGPSMethod();
 
     await loadRegistrationAllocations();
     await loadRegisteredSamples();
@@ -493,10 +701,16 @@ async function saveOfflineSample(event) {
 
   } catch (error) {
     console.error(error);
+
     message.textContent =
-      "Unable to save sample. Please check the Sample ID and try again.";
+      error.message ||
+      "Unable to save sample. Please check the details and try again.";
   }
 }
+
+/* =====================================
+   DISPLAY REGISTERED SAMPLES
+===================================== */
 
 async function loadRegisteredSamples() {
   const container = document.getElementById("registeredSampleList");
@@ -514,11 +728,17 @@ async function loadRegisteredSamples() {
       <p>Type: ${escapeHTML(sample.sampleType)}</p>
       <p>Site: ${escapeHTML(sample.samplingSite)}</p>
       <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
-      <p>Status: ${escapeHTML(sample.syncStatus)}</p>
       <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
+      <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
+      <p>GPS method: ${escapeHTML(sample.gpsMethod || "Not recorded")}</p>
+      <p>Status: ${escapeHTML(sample.syncStatus)}</p>
     </div>
   `).join("");
 }
+
+/* =====================================
+   HTML SAFETY
+===================================== */
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({
