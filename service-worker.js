@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "geosample-identity-v1";
+const CACHE_NAME = "geosample-identity-v2";
 
 const APP_FILES = [
   "./",
@@ -7,46 +7,38 @@ const APP_FILES = [
   "./styles.css",
   "./database.js",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./service-worker.js"
 ];
 
-// Install and cache the application files.
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(APP_FILES);
-    })
+    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
   );
 
   self.skipWaiting();
 });
 
-// Activate the new service worker.
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
+    caches.keys().then(cacheNames =>
+      Promise.all(
         cacheNames
           .filter(name => name !== CACHE_NAME)
           .map(name => caches.delete(name))
-      );
-    })
+      )
+    )
   );
 
   self.clients.claim();
 });
 
-// Serve cached files when offline.
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") {
-    return;
-  }
+  if (event.request.method !== "GET") return;
 
   event.respondWith(
     caches.match(event.request).then(cachedResponse => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+      if (cachedResponse) return cachedResponse;
 
       return fetch(event.request).then(networkResponse => {
         if (
@@ -67,11 +59,8 @@ self.addEventListener("fetch", event => {
           return caches.match("./index.html");
         }
 
-        return new Response("Offline: this resource is not cached.", {
-          status: 503,
-          headers: {
-            "Content-Type": "text/plain"
-          }
+        return new Response("Resource unavailable offline.", {
+          status: 503
         });
       });
     })
