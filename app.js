@@ -19,28 +19,47 @@ function registerServiceWorker() {
   }
 }
 
+/* =====================================
+   CONNECTION STATUS
+===================================== */
+
 function updateConnectionStatus() {
-  document.getElementById("connectionStatus").textContent =
-    navigator.onLine
+  const element = document.getElementById("connectionStatus");
+
+  if (element) {
+    element.textContent = navigator.onLine
       ? "ONLINE - Local storage ready"
       : "OFFLINE - Working on this device";
+  }
 }
 
 window.addEventListener("online", updateConnectionStatus);
 window.addEventListener("offline", updateConnectionStatus);
 
+/* =====================================
+   PAGE NAVIGATION
+===================================== */
+
 function showPage(pageId) {
-  document.querySelectorAll(".page").forEach(page =>
-    page.classList.remove("active")
-  );
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
 
   const page = document.getElementById(pageId);
-  if (page) page.classList.add("active");
+
+  if (page) {
+    page.classList.add("active");
+  }
 
   if (pageId === "dashboard") refreshDashboard();
   if (pageId === "allocation") loadAllocationModule();
   if (pageId === "registration") loadRegistrationModule();
+  if (pageId === "qr") loadQRModule();
 }
+
+/* =====================================
+   DASHBOARD
+===================================== */
 
 async function refreshDashboard() {
   const counts = await getDashboardCounts();
@@ -65,6 +84,7 @@ async function loadAllocationModule() {
     <h3>Create Sample ID Allocation</h3>
 
     <form id="allocationForm">
+
       <label>Project Name</label>
       <input id="projectName" required>
 
@@ -98,10 +118,13 @@ async function loadAllocationModule() {
       <input id="allocatedTo" required>
 
       <button type="submit">Save Offline Allocation</button>
+
     </form>
 
     <p id="allocationMessage"></p>
+
     <hr>
+
     <h3>Saved Allocations</h3>
     <div id="allocationList"></div>
   `;
@@ -115,17 +138,33 @@ async function loadAllocationModule() {
 async function saveOfflineAllocation(event) {
   event.preventDefault();
 
-  const project = document.getElementById("projectName").value.trim();
-  const prefix = document.getElementById("samplePrefix")
-    .value.trim().toUpperCase();
-  const digits = Number(document.getElementById("numberDigits").value);
-  const startNumber = Number(document.getElementById("startNumber").value);
-  const endNumber = Number(document.getElementById("endNumber").value);
-  const includeYear = document.getElementById("includeYear").checked;
-  const numberingYear = Number(document.getElementById("numberingYear").value);
-  const allocatedTo = document.getElementById("allocatedTo").value.trim();
+  const project =
+    document.getElementById("projectName").value.trim();
 
-  const message = document.getElementById("allocationMessage");
+  const prefix =
+    document.getElementById("samplePrefix")
+      .value.trim().toUpperCase();
+
+  const digits =
+    Number(document.getElementById("numberDigits").value);
+
+  const startNumber =
+    Number(document.getElementById("startNumber").value);
+
+  const endNumber =
+    Number(document.getElementById("endNumber").value);
+
+  const includeYear =
+    document.getElementById("includeYear").checked;
+
+  const numberingYear =
+    Number(document.getElementById("numberingYear").value);
+
+  const allocatedTo =
+    document.getElementById("allocatedTo").value.trim();
+
+  const message =
+    document.getElementById("allocationMessage");
 
   if (!project || !prefix || !allocatedTo ||
       !/^[A-Z0-9]+$/.test(prefix)) {
@@ -189,6 +228,7 @@ async function saveOfflineAllocation(event) {
       "Allocation saved successfully on this device.";
 
     document.getElementById("allocationForm").reset();
+
     document.getElementById("numberingYear").value =
       new Date().getFullYear();
 
@@ -197,7 +237,8 @@ async function saveOfflineAllocation(event) {
 
   } catch (error) {
     console.error(error);
-    message.textContent = "Unable to save allocation. Please try again.";
+    message.textContent =
+      "Unable to save allocation: " + error.message;
   }
 }
 
@@ -227,7 +268,8 @@ async function displayAllocations() {
 ===================================== */
 
 async function loadRegistrationModule() {
-  const container = document.getElementById("registrationContent");
+  const container =
+    document.getElementById("registrationContent");
 
   container.innerHTML = `
     <h3>Register Geological Sample</h3>
@@ -269,6 +311,7 @@ async function loadRegistrationModule() {
       <textarea id="sampleComments" rows="3"></textarea>
 
       <hr>
+
       <h3>GPS Coordinates</h3>
 
       <p>
@@ -301,7 +344,10 @@ async function loadRegistrationModule() {
 
     <p id="registrationMessage"></p>
 
+    <div id="latestSampleQR"></div>
+
     <hr>
+
     <h3>Registered Samples</h3>
     <div id="registeredSampleList"></div>
   `;
@@ -321,7 +367,9 @@ async function loadRegistrationModule() {
 ===================================== */
 
 async function loadRegistrationAllocations() {
-  const select = document.getElementById("registrationAllocation");
+  const select =
+    document.getElementById("registrationAllocation");
+
   const allocations = await getAllRecords("allocations");
 
   const active = allocations.filter(item =>
@@ -329,14 +377,17 @@ async function loadRegistrationAllocations() {
     item.nextNumber <= item.endNumber
   );
 
-  select.innerHTML = '<option value="">Select project</option>';
+  select.innerHTML =
+    '<option value="">Select project</option>';
 
   active.forEach(item => {
     const option = document.createElement("option");
 
     option.value = item.allocationId;
+
     option.textContent =
-      `${item.project} (${item.prefix}) - ${item.endNumber - item.nextNumber + 1} IDs remaining`;
+      `${item.project} (${item.prefix}) - ` +
+      `${item.endNumber - item.nextNumber + 1} IDs remaining`;
 
     select.appendChild(option);
   });
@@ -351,7 +402,8 @@ async function prepareNextSampleId() {
   const allocationId =
     document.getElementById("registrationAllocation").value;
 
-  const allocation = await getRecord("allocations", allocationId);
+  const allocation =
+    await getRecord("allocations", allocationId);
 
   if (!allocation) {
     document.getElementById("generatedSampleId").value = "";
@@ -377,16 +429,19 @@ async function prepareNextSampleId() {
 async function saveOfflineSample(event) {
   event.preventDefault();
 
-  const message = document.getElementById("registrationMessage");
+  const message =
+    document.getElementById("registrationMessage");
 
   const allocationId =
     document.getElementById("registrationAllocation").value;
 
   try {
-    const allocation = await getRecord("allocations", allocationId);
+    const allocation =
+      await getRecord("allocations", allocationId);
 
     if (!allocation || allocation.status !== "ACTIVE") {
-      message.textContent = "Please select a valid active allocation.";
+      message.textContent =
+        "Please select a valid active allocation.";
       return;
     }
 
@@ -401,14 +456,16 @@ async function saveOfflineSample(event) {
     const expectedId =
       `${allocation.prefix}-${String(expectedNumber)
         .padStart(allocation.digits, "0")}` +
-      (allocation.includeYear ? `/${allocation.numberingYear}` : "");
+      (allocation.includeYear
+        ? `/${allocation.numberingYear}`
+        : "");
 
     const sampleId =
       document.getElementById("generatedSampleId").value;
 
     if (sampleId !== expectedId) {
       message.textContent =
-        "Sample ID has changed. Please reselect the allocation.";
+        "Sample ID has changed. Please reselect the project.";
       return;
     }
 
@@ -481,19 +538,22 @@ async function saveOfflineSample(event) {
       sampleType,
       samplingSite,
       registeredBy,
+
       samplingMethod:
         document.getElementById("samplingMethod").value.trim(),
+
       sampleColour:
         document.getElementById("sampleColour").value.trim(),
+
       geologicalDescription:
         document.getElementById("geologicalDescription").value.trim(),
+
       comments:
         document.getElementById("sampleComments").value.trim(),
 
       latitude,
       longitude,
       gpsAccuracy: accuracy,
-
       gpsMethod: "MANUAL",
 
       capturedAt: new Date().toISOString(),
@@ -517,8 +577,11 @@ async function saveOfflineSample(event) {
         "readwrite"
       );
 
-      const sampleStore = transaction.objectStore("samples");
-      const allocationStore = transaction.objectStore("allocations");
+      const sampleStore =
+        transaction.objectStore("samples");
+
+      const allocationStore =
+        transaction.objectStore("allocations");
 
       const allocationRequest =
         allocationStore.get(allocationId);
@@ -556,13 +619,19 @@ async function saveOfflineSample(event) {
       transaction.oncomplete = () => resolve();
 
       transaction.onerror = () => {
-        reject(failure || transaction.error ||
-          new Error("Sample transaction failed."));
+        reject(
+          failure ||
+          transaction.error ||
+          new Error("Sample transaction failed.")
+        );
       };
 
       transaction.onabort = () => {
-        reject(failure || transaction.error ||
-          new Error("Sample transaction was cancelled."));
+        reject(
+          failure ||
+          transaction.error ||
+          new Error("Sample transaction was cancelled.")
+        );
       };
     });
 
@@ -570,12 +639,14 @@ async function saveOfflineSample(event) {
       `Sample ${sampleId} saved successfully on this device.`;
 
     document.getElementById("sampleForm").reset();
-
     document.getElementById("generatedSampleId").value = "";
 
     await loadRegistrationAllocations();
     await loadRegisteredSamples();
     await refreshDashboard();
+
+    // Generate the QR code immediately after saving.
+    renderSampleQR(sample, "latestSampleQR", true);
 
   } catch (error) {
     console.error(error);
@@ -591,27 +662,409 @@ async function saveOfflineSample(event) {
 ===================================== */
 
 async function loadRegisteredSamples() {
-  const container = document.getElementById("registeredSampleList");
+  const container =
+    document.getElementById("registeredSampleList");
+
   const samples = await getAllRecords("samples");
 
   if (!samples.length) {
-    container.innerHTML = "<p>No samples registered yet.</p>";
+    container.innerHTML =
+      "<p>No samples registered yet.</p>";
     return;
   }
 
   container.innerHTML = samples.slice().reverse().map(sample => `
     <div class="stat-card" style="margin-bottom:12px;">
       <strong>${escapeHTML(sample.sampleId)}</strong>
+
       <p>Project: ${escapeHTML(sample.project)}</p>
       <p>Type: ${escapeHTML(sample.sampleType)}</p>
       <p>Site: ${escapeHTML(sample.samplingSite)}</p>
       <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
+
       <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
       <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
       <p>GPS method: Manual</p>
       <p>Status: ${escapeHTML(sample.syncStatus)}</p>
+
+      <button type="button"
+        class="print-existing-qr"
+        data-sample-id="${escapeHTML(sample.sampleId)}">
+        Print QR Label
+      </button>
     </div>
   `).join("");
+
+  container.querySelectorAll(".print-existing-qr")
+    .forEach(button => {
+      button.addEventListener("click", () => {
+        printSampleQR(button.dataset.sampleId);
+      });
+    });
+}
+
+/* =====================================
+   QR SAMPLE TRACKING
+===================================== */
+
+async function loadQRModule() {
+  const container = document.getElementById("qrContent");
+
+  container.innerHTML = `
+    <h3>Find Geological Sample</h3>
+
+    <p>
+      Enter the Sample ID to retrieve its locally saved
+      information and generate its QR code.
+    </p>
+
+    <form id="qrSearchForm">
+
+      <label>Sample ID</label>
+
+      <input
+        type="text"
+        id="qrSearchInput"
+        placeholder="Enter Sample ID, e.g. TC-001"
+        autocomplete="off"
+        required
+      >
+
+      <button type="submit">Find Sample</button>
+
+    </form>
+
+    <p id="qrSearchMessage"></p>
+
+    <div id="qrSearchResult"></div>
+  `;
+
+  document.getElementById("qrSearchForm")
+    .addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const sampleId =
+        document.getElementById("qrSearchInput").value.trim();
+
+      await findSampleForQR(sampleId);
+    });
+}
+
+async function findSampleForQR(sampleId) {
+  const message =
+    document.getElementById("qrSearchMessage");
+
+  const result =
+    document.getElementById("qrSearchResult");
+
+  result.innerHTML = "";
+
+  if (!sampleId) {
+    message.textContent = "Please enter a Sample ID.";
+    return;
+  }
+
+  try {
+    const sample = await getSampleById(sampleId);
+
+    if (!sample) {
+      message.textContent =
+        "Sample not found on this device. Check the Sample ID and try again.";
+      return;
+    }
+
+    message.textContent =
+      "Sample found successfully.";
+
+    renderSampleQR(sample, "qrSearchResult", true);
+
+  } catch (error) {
+    console.error(error);
+
+    message.textContent =
+      "Unable to search for this sample: " + error.message;
+  }
+}
+
+/* =====================================
+   GENERATE QR CODE
+===================================== */
+
+function renderSampleQR(sample, containerId, showPrintButton) {
+  const container = document.getElementById(containerId);
+
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  if (typeof QRCode === "undefined") {
+    container.innerHTML = `
+      <p>
+        QR library is not available. Check that qrcode.min.js
+        is loaded locally.
+      </p>
+    `;
+    return;
+  }
+
+  const card = document.createElement("div");
+
+  card.className = "stat-card";
+  card.style.marginTop = "18px";
+  card.style.padding = "20px";
+  card.style.textAlign = "center";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "GeoSample Identity 2.0";
+
+  const sampleId = document.createElement("h2");
+  sampleId.textContent = sample.sampleId;
+  sampleId.style.color = "#174d38";
+
+  const qrHolder = document.createElement("div");
+  qrHolder.style.display = "flex";
+  qrHolder.style.justifyContent = "center";
+  qrHolder.style.margin = "18px auto";
+  qrHolder.id = "qrImageHolder";
+
+  const project = document.createElement("p");
+  project.textContent = "Project: " + (sample.project || "Not recorded");
+
+  const type = document.createElement("p");
+  type.textContent = "Sample Type: " + (sample.sampleType || "Not recorded");
+
+  const site = document.createElement("p");
+  site.textContent = "Sampling Site: " + (sample.samplingSite || "Not recorded");
+
+  const brand = document.createElement("p");
+  brand.textContent = "GeoSample Identity 2.0";
+  brand.style.fontWeight = "bold";
+  brand.style.color = "#174d38";
+
+  card.appendChild(heading);
+  card.appendChild(sampleId);
+  card.appendChild(qrHolder);
+  card.appendChild(project);
+  card.appendChild(type);
+  card.appendChild(site);
+  card.appendChild(brand);
+
+  if (showPrintButton) {
+    const printButton = document.createElement("button");
+
+    printButton.type = "button";
+    printButton.textContent = "Print QR Label";
+
+    printButton.addEventListener("click", () => {
+      printSampleQR(sample.sampleId);
+    });
+
+    card.appendChild(printButton);
+  }
+
+  container.appendChild(card);
+
+  try {
+    new QRCode(qrHolder, {
+      text: sample.sampleId,
+      width: 220,
+      height: 220,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } catch (error) {
+    console.error(error);
+
+    qrHolder.innerHTML =
+      "<p>Unable to generate this QR code.</p>";
+  }
+}
+
+/* =====================================
+   PRINT QR LABEL
+===================================== */
+
+async function printSampleQR(sampleId) {
+  // Open the print window immediately from the button click.
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    alert("Please allow pop-ups to print QR labels.");
+    return;
+  }
+
+  try {
+    const sample = await getSampleById(sampleId);
+
+    if (!sample) {
+      printWindow.close();
+      alert("Sample not found.");
+      return;
+    }
+
+    if (typeof QRCode === "undefined") {
+      printWindow.close();
+      alert("The local QR library is not available.");
+      return;
+    }
+
+    const temporaryQR = document.createElement("div");
+
+    new QRCode(temporaryQR, {
+      text: sample.sampleId,
+      width: 320,
+      height: 320,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    const canvas = temporaryQR.querySelector("canvas");
+    const image = temporaryQR.querySelector("img");
+
+    let qrImage = "";
+
+    if (canvas) {
+      qrImage = canvas.toDataURL("image/png");
+    } else if (image) {
+      qrImage = image.src;
+    }
+
+    if (!qrImage) {
+      printWindow.close();
+      alert("QR image could not be prepared.");
+      return;
+    }
+
+    const safeId = escapeHTML(sample.sampleId);
+    const safeProject = escapeHTML(sample.project);
+    const safeType = escapeHTML(sample.sampleType);
+    const safeSite = escapeHTML(sample.samplingSite);
+
+    const labelHTML = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+
+        <title>GeoSample QR Label - ${safeId}</title>
+
+        <style>
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            margin: 0;
+            padding: 15px;
+            font-family: Arial, sans-serif;
+            color: #174d38;
+          }
+
+          .label {
+            width: 75mm;
+            margin: 0 auto;
+            padding: 5mm;
+            border: 1px solid #174d38;
+            text-align: center;
+          }
+
+          h2 {
+            margin: 0 0 5px;
+            font-size: 15pt;
+          }
+
+          .sample-id {
+            font-size: 18pt;
+            font-weight: bold;
+            margin: 8px 0;
+          }
+
+          .qr {
+            width: 42mm;
+            height: 42mm;
+            display: block;
+            margin: 8px auto;
+          }
+
+          .details {
+            font-size: 9pt;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+          }
+
+          .brand {
+            margin-top: 8px;
+            font-size: 10pt;
+            font-weight: bold;
+          }
+
+          .print-button {
+            margin-top: 15px;
+            padding: 10px 20px;
+          }
+
+          @media print {
+            @page {
+              margin: 3mm;
+            }
+
+            body {
+              padding: 0;
+            }
+
+            .label {
+              border: none;
+            }
+
+            .print-button {
+              display: none;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <div class="label">
+
+          <h2>GeoSample Identity 2.0</h2>
+
+          <div class="sample-id">${safeId}</div>
+
+          <img class="qr" src="${qrImage}" alt="Sample QR Code">
+
+          <div class="details">
+            <strong>Project:</strong> ${safeProject}<br>
+            <strong>Sample Type:</strong> ${safeType}<br>
+            <strong>Sampling Site:</strong> ${safeSite}
+          </div>
+
+          <div class="brand">
+            Protect and access your sample data easily and anywhere.
+          </div>
+
+          <button class="print-button" onclick="window.print()">
+            Print Label
+          </button>
+
+        </div>
+
+      </body>
+      </html>
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(labelHTML);
+    printWindow.document.close();
+
+  } catch (error) {
+    console.error(error);
+    printWindow.close();
+
+    alert("Unable to prepare QR label: " + error.message);
+  }
 }
 
 /* =====================================
