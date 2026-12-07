@@ -39,7 +39,6 @@ window.addEventListener("offline", updateConnectionStatus);
 /* =====================================
    PAGE NAVIGATION
 ===================================== */
-
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
@@ -51,12 +50,31 @@ function showPage(pageId) {
     page.classList.add("active");
   }
 
-  if (pageId === "dashboard") refreshDashboard();
-  if (pageId === "allocation") loadAllocationModule();
-  if (pageId === "registration") loadRegistrationModule();
-  if (pageId === "qr") loadQRModule();
-}
+  if (pageId === "dashboard") {
+    refreshDashboard();
+  }
 
+  if (pageId === "allocation") {
+    loadAllocationModule();
+  }
+
+  if (pageId === "registration") {
+    loadRegistrationModule();
+  }
+
+  if (pageId === "qr") {
+    loadQRModule().catch(error => {
+      console.error("QR Module Error:", error);
+
+      const container = document.getElementById("qrContent");
+
+      if (container) {
+        container.innerHTML =
+          "<p>QR loading error: " + escapeHTML(error.message) + "</p>";
+      }
+    });
+  }
+}
 /* =====================================
    DASHBOARD
 ===================================== */
