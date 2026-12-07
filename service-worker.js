@@ -1,11 +1,12 @@
 
-const CACHE_NAME = "geosample-identity-v5";
+const CACHE_NAME = "geosample-identity-v6";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./database.js",
+  "./qrcode.min.js",
   "./app.js",
   "./manifest.json"
 ];
@@ -30,10 +31,8 @@ self.addEventListener("activate", event => {
           )
           .map(name => caches.delete(name))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", event => {
