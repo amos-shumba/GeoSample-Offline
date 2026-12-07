@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "geosample-identity-v4";
+const CACHE_NAME = "geosample-identity-v5";
 
 const APP_FILES = [
   "./",
@@ -12,8 +12,10 @@ const APP_FILES = [
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
   );
+
   self.skipWaiting();
 });
 
@@ -22,12 +24,15 @@ self.addEventListener("activate", event => {
     caches.keys().then(cacheNames =>
       Promise.all(
         cacheNames
-          .filter(name => name.startsWith("geosample-identity-") &&
-                          name !== CACHE_NAME)
+          .filter(name =>
+            name.startsWith("geosample-identity-") &&
+            name !== CACHE_NAME
+          )
           .map(name => caches.delete(name))
       )
     )
   );
+
   self.clients.claim();
 });
 
@@ -45,6 +50,7 @@ self.addEventListener("fetch", event => {
           networkResponse.type === "basic"
         ) {
           const copy = networkResponse.clone();
+
           caches.open(CACHE_NAME).then(cache =>
             cache.put(event.request, copy)
           );
