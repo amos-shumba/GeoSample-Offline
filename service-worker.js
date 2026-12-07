@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "geosample-identity-v2";
+const CACHE_NAME = "geosample-identity-v3";
 
 const APP_FILES = [
   "./",
@@ -7,8 +7,7 @@ const APP_FILES = [
   "./styles.css",
   "./database.js",
   "./app.js",
-  "./manifest.json",
-  "./service-worker.js"
+  "./manifest.json"
 ];
 
 self.addEventListener("install", event => {
@@ -46,11 +45,11 @@ self.addEventListener("fetch", event => {
           networkResponse.status === 200 &&
           networkResponse.type === "basic"
         ) {
-          const responseCopy = networkResponse.clone();
+          const copy = networkResponse.clone();
 
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(event.request, responseCopy);
-          });
+          caches.open(CACHE_NAME).then(cache =>
+            cache.put(event.request, copy)
+          );
         }
 
         return networkResponse;
