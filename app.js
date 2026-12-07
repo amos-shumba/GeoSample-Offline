@@ -4,7 +4,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     await openDatabase();
     updateConnectionStatus();
     await refreshDashboard();
-    showPage("dashboard");
+
+    const sampleId = new URLSearchParams(window.location.search).get("id");
+
+    if (sampleId) {
+      showPage("qr");
+    } else {
+      showPage("dashboard");
+    }
+
     registerServiceWorker();
   } catch (error) {
     console.error(error);
@@ -39,6 +47,7 @@ window.addEventListener("offline", updateConnectionStatus);
 /* =====================================
    PAGE NAVIGATION
 ===================================== */
+
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
@@ -75,6 +84,7 @@ function showPage(pageId) {
     });
   }
 }
+
 /* =====================================
    DASHBOARD
 ===================================== */
@@ -663,7 +673,6 @@ async function saveOfflineSample(event) {
     await loadRegisteredSamples();
     await refreshDashboard();
 
-    // Generate the QR code immediately after saving.
     renderSampleQR(sample, "latestSampleQR", true);
 
   } catch (error) {
@@ -722,6 +731,21 @@ async function loadRegisteredSamples() {
 }
 
 /* =====================================
+   BUILD SAMPLE RECORD LINK
+===================================== */
+
+function buildSampleLink(sampleId) {
+  const url = new URL(window.location.href);
+
+  url.search = "";
+  url.hash = "";
+
+  url.searchParams.set("id", sampleId);
+
+  return url.toString();
+}
+
+/* =====================================
    QR SAMPLE TRACKING
 ===================================== */
 
@@ -732,8 +756,8 @@ async function loadQRModule() {
     <h3>Find Geological Sample</h3>
 
     <p>
-      Enter the Sample ID to retrieve its locally saved
-      information and generate its QR code.
+      Enter the Sample ID to retrieve its complete locally
+      saved information and generate its QR code.
     </p>
 
     <form id="qrSearchForm">
@@ -766,6 +790,17 @@ async function loadQRModule() {
 
       await findSampleForQR(sampleId);
     });
+
+  // Automatically search when opened from a scanned QR code.
+  const scannedSampleId =
+    new URLSearchParams(window.location.search).get("id");
+
+  if (scannedSampleId) {
+    document.getElementById("qrSearchInput").value =
+      scannedSampleId;
+
+    await findSampleForQR(scannedSampleId);
+  }
 }
 
 async function findSampleForQR(sampleId) {
@@ -787,7 +822,7 @@ async function findSampleForQR(sampleId) {
 
     if (!sample) {
       message.textContent =
-        "Sample not found on this device. Check the Sample ID and try again.";
+        "Sample not found on this device. This record may need to be synchronised or imported from its original device.";
       return;
     }
 
@@ -830,42 +865,75 @@ function renderSampleQR(sample, containerId, showPrintButton) {
   card.className = "stat-card";
   card.style.marginTop = "18px";
   card.style.padding = "20px";
-  card.style.textAlign = "center";
+  card.style.textAlign = "left";
 
   const heading = document.createElement("h3");
-  heading.textContent = "GeoSample Identity 2.0";
+  heading.textContent = "Complete Geological Sample Record";
 
   const sampleId = document.createElement("h2");
   sampleId.textContent = sample.sampleId;
   sampleId.style.color = "#174d38";
 
+  const qrHeading = document.createElement("p");
+  qrHeading.textContent =
+    "Scan this QR code to open the sample record.";
+
   const qrHolder = document.createElement("div");
   qrHolder.style.display = "flex";
   qrHolder.style.justifyContent = "center";
   qrHolder.style.margin = "18px auto";
-  qrHolder.id = "qrImageHolder";
 
-  const project = document.createElement("p");
-  project.textContent = "Project: " + (sample.project || "Not recorded");
+  const details = document.createElement("div");
+  details.style.lineHeight = "1.7";
 
-  const type = document.createElement("p");
-  type.textContent = "Sample Type: " + (sample.sampleType || "Not recorded");
+  const fields = [
+    ["Project", sample.project],
+    ["Sample Type", sample.sampleType],
+    ["Sampling Site", sample.samplingSite],
+    ["Registered By", sample.registeredBy],
+    ["Sampling Method", sample.samplingMethod],
+    ["Sample Colour", sample.sampleColour],
+    ["Latitude", sample.latitude],
+    ["Longitude", sample.longitude],
+    ["GPS Accuracy", sample.gpsAccuracy ? sample.gpsAccuracy + " metres" : ""],
+    ["GPS Method", sample.gpsMethod],
+    ["Sampling Date", sample.capturedAt ? new Date(sample.capturedAt).toLocaleString() : ""],
+    ["Geological Description", sample.geologicalDescription],
+    ["Comments", sample.comments],
+    ["Synchronisation Status", sample.syncStatus]
+  ];
 
-  const site = document.createElement("p");
-  site.textContent = "Sampling Site: " + (sample.samplingSite || "Not recorded");
+  fields.forEach(([label, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      const paragraph = document.createElement("p");
+      const strong = document.createElement("strong");
 
-  const brand = document.createElement("p");
-  brand.textContent = "GeoSample Identity 2.0";
-  brand.style.fontWeight = "bold";
-  brand.style.color = "#174d38";
+      strong.textContent = label + ": ";
+      paragraph.appendChild(strong);
+      paragraph.appendChild(document.createTextNode(String(value)));
+
+      details.appendChild(paragraph);
+    }
+  });
+
+  const linkLabel = document.createElement("p");
+  linkLabel.textContent = "Sample record link:";
+  linkLabel.style.fontWeight = "bold";
+
+  const link = document.createElement("a");
+  link.href = buildSampleLink(sample.sampleId);
+  link.textContent = link.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.style.overflowWrap = "anywhere";
 
   card.appendChild(heading);
   card.appendChild(sampleId);
+  card.appendChild(qrHeading);
   card.appendChild(qrHolder);
-  card.appendChild(project);
-  card.appendChild(type);
-  card.appendChild(site);
-  card.appendChild(brand);
+  card.appendChild(details);
+  card.appendChild(linkLabel);
+  card.appendChild(link);
 
   if (showPrintButton) {
     const printButton = document.createElement("button");
@@ -884,9 +952,9 @@ function renderSampleQR(sample, containerId, showPrintButton) {
 
   try {
     new QRCode(qrHolder, {
-      text: sample.sampleId,
-      width: 220,
-      height: 220,
+      text: buildSampleLink(sample.sampleId),
+      width: 260,
+      height: 260,
       colorDark: "#000000",
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
@@ -904,7 +972,6 @@ function renderSampleQR(sample, containerId, showPrintButton) {
 ===================================== */
 
 async function printSampleQR(sampleId) {
-  // Open the print window immediately from the button click.
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
@@ -930,9 +997,9 @@ async function printSampleQR(sampleId) {
     const temporaryQR = document.createElement("div");
 
     new QRCode(temporaryQR, {
-      text: sample.sampleId,
-      width: 320,
-      height: 320,
+      text: buildSampleLink(sample.sampleId),
+      width: 400,
+      height: 400,
       colorDark: "#000000",
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
