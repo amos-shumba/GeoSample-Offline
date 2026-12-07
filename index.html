@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174d38">
+
+  <title>GeoSample Identity 2.0</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <header class="app-header">
+    <h1>GeoSample Identity 2.0</h1>
+    <p>GEOLOGICAL SAMPLE MANAGEMENT SYSTEM</p>
+    <span id="connectionStatus">Checking connection...</span>
+  </header>
+
+  <main id="app">
+
+    <section id="dashboard" class="page active">
+      <h2>System Dashboard</h2>
+
+      <div class="statistics">
+        <div class="stat-card">
+          <span>Registered Samples</span>
+          <strong id="sampleCount">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Active Allocations</span>
+          <strong id="allocationCount">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Pending Records</span>
+          <strong id="pendingCount">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Custody Events</span>
+          <strong id="custodyCount">0</strong>
+        </div>
+      </div>
+
+      <h3>System Modules</h3>
+
+      <div class="module-buttons">
+        <button onclick="showPage('registration')">Sample Registration</button>
+        <button onclick="showPage('allocation')">Offline ID Allocation</button>
+        <button onclick="showPage('qr')">QR Sample Tracking</button>
+        <button onclick="showPage('custody')">Sample Custody</button>
+        <button onclick="showPage('sync')">Synchronisation</button>
+      </div>
+
+      <p id="dashboardMessage"></p>
+    </section>
+
+    <section id="allocation" class="page">
+      <button class="back-button" onclick="showPage('dashboard')">← Dashboard</button>
+      <h2>Offline ID Allocation</h2>
+      <div id="allocationContent"></div>
+    </section>
+
+    <section id="registration" class="page">
+      <button class="back-button" onclick="showPage('dashboard')">← Dashboard</button>
+      <h2>Sample Registration</h2>
+      <div id="registrationContent"></div>
+    </section>
+
+    <section id="qr" class="page">
+      <button class="back-button" onclick="showPage('dashboard')">← Dashboard</button>
+      <h2>QR Sample Tracking</h2>
+      <div id="qrContent"></div>
+    </section>
+
+    <section id="custody" class="page">
+      <button class="back-button" onclick="showPage('dashboard')">← Dashboard</button>
+      <h2>Sample Custody</h2>
+      <div id="custodyContent"></div>
+    </section>
+
+    <section id="sync" class="page">
+      <button class="back-button" onclick="showPage('dashboard')">← Dashboard</button>
+      <h2>Sample Synchronisation</h2>
+      <p>Offline records will be queued here for future synchronisation.</p>
+      <div id="syncContent"></div>
+    </section>
+
+  </main>
+
+  <footer>
+    GeoSample Identity 2.0
+    <p>Protect and access your sample data easily and anywhere.</p>
+  </footer>
+
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
