@@ -6,24 +6,38 @@ document.addEventListener("DOMContentLoaded", async function () {
 async function initialiseApplication() {
   try {
     await openDatabase();
+
     updateConnectionStatus();
     await refreshDashboard();
     showPage("dashboard");
+
+    registerServiceWorker();
   } catch (error) {
     console.error("Application initialisation failed:", error);
+
     document.getElementById("dashboardMessage").textContent =
       "Unable to initialise the local database. Please refresh the application.";
+  }
+}
+
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => {
+        console.log("Offline support activated.");
+      })
+      .catch(error => {
+        console.error("Offline support registration failed:", error);
+      });
   }
 }
 
 function updateConnectionStatus() {
   const status = document.getElementById("connectionStatus");
 
-  if (navigator.onLine) {
-    status.textContent = "ONLINE - Local storage ready";
-  } else {
-    status.textContent = "OFFLINE - Working on this device";
-  }
+  status.textContent = navigator.onLine
+    ? "ONLINE - Local storage ready"
+    : "OFFLINE - Working on this device";
 }
 
 window.addEventListener("online", updateConnectionStatus);
