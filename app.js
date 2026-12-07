@@ -271,20 +271,11 @@ async function loadRegistrationModule() {
       <hr>
       <h3>GPS Coordinates</h3>
 
-      <label>GPS Capture Method</label>
-      <select id="gpsMethod">
-        <option value="AUTOMATIC">Automatic GPS Capture</option>
-        <option value="MANUAL">Manual GPS Entry</option>
-      </select>
-
-      <p id="gpsMethodHelp">
-        Use automatic capture when your device can provide a GPS location.
+      <p>
+        Enter GPS coordinates manually using your GPS device
+        or another GPS application. This form does not request
+        or capture your device location.
       </p>
-
-      <button type="button" id="captureGPSButton"
-        onclick="captureGPS()">
-        Capture GPS Location
-      </button>
 
       <label>Latitude</label>
       <input id="gpsLatitude" type="number"
@@ -299,7 +290,7 @@ async function loadRegistrationModule() {
         step="any" min="0.1" placeholder="e.g. 5" required>
 
       <p id="gpsMessage">
-        Select your preferred GPS capture method.
+        Manual GPS entry is enabled.
       </p>
 
       <hr>
@@ -321,59 +312,8 @@ async function loadRegistrationModule() {
   document.getElementById("sampleForm")
     .addEventListener("submit", saveOfflineSample);
 
-  document.getElementById("gpsMethod")
-    .addEventListener("change", updateGPSMethod);
-
-  updateGPSMethod();
-
   await loadRegistrationAllocations();
   await loadRegisteredSamples();
-}
-
-/* =====================================
-   GPS METHOD SELECTION
-===================================== */
-
-function updateGPSMethod() {
-  const method = document.getElementById("gpsMethod").value;
-
-  const latitude = document.getElementById("gpsLatitude");
-  const longitude = document.getElementById("gpsLongitude");
-  const accuracy = document.getElementById("gpsAccuracy");
-
-  const button = document.getElementById("captureGPSButton");
-  const help = document.getElementById("gpsMethodHelp");
-  const message = document.getElementById("gpsMessage");
-
-  if (method === "MANUAL") {
-    latitude.readOnly = false;
-    longitude.readOnly = false;
-    accuracy.readOnly = false;
-
-    button.style.display = "none";
-
-    help.textContent =
-      "Enter coordinates obtained from a GPS device or another GPS application.";
-
-    message.textContent =
-      "Manual GPS entry selected. Enter latitude, longitude and accuracy.";
-  } else {
-    latitude.readOnly = true;
-    longitude.readOnly = true;
-    accuracy.readOnly = true;
-
-    button.style.display = "inline-block";
-
-    help.textContent =
-      "Use automatic capture when your device can provide a GPS location.";
-
-    message.textContent =
-      "Select Capture GPS Location to obtain coordinates.";
-  }
-
-  latitude.value = "";
-  longitude.value = "";
-  accuracy.value = "";
 }
 
 /* =====================================
@@ -428,65 +368,6 @@ async function prepareNextSampleId() {
   }
 
   document.getElementById("generatedSampleId").value = sampleId;
-}
-
-/* =====================================
-   AUTOMATIC GPS CAPTURE
-===================================== */
-
-function captureGPS() {
-  const message = document.getElementById("gpsMessage");
-
-  if (document.getElementById("gpsMethod").value !== "AUTOMATIC") {
-    message.textContent =
-      "Select Automatic GPS Capture to use this function.";
-    return;
-  }
-
-  if (!navigator.geolocation) {
-    message.textContent =
-      "GPS is not supported by this device. Select Manual GPS Entry instead.";
-    return;
-  }
-
-  message.textContent = "Capturing GPS location...";
-
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      document.getElementById("gpsLatitude").value =
-        position.coords.latitude;
-
-      document.getElementById("gpsLongitude").value =
-        position.coords.longitude;
-
-      document.getElementById("gpsAccuracy").value =
-        position.coords.accuracy;
-
-      message.textContent =
-        `GPS captured. Accuracy: ${Math.round(position.coords.accuracy)} metres.`;
-    },
-
-    error => {
-      let explanation = error.message;
-
-      if (error.code === 1) {
-        explanation = "Location permission was denied.";
-      } else if (error.code === 2) {
-        explanation = "Your device could not determine its location.";
-      } else if (error.code === 3) {
-        explanation = "GPS capture timed out.";
-      }
-
-      message.textContent =
-        explanation + " You can select Manual GPS Entry instead.";
-    },
-
-    {
-      enableHighAccuracy: true,
-      timeout: 120000,
-      maximumAge: 0
-    }
-  );
 }
 
 /* =====================================
@@ -613,8 +494,7 @@ async function saveOfflineSample(event) {
       longitude,
       gpsAccuracy: accuracy,
 
-      gpsMethod:
-        document.getElementById("gpsMethod").value,
+      gpsMethod: "MANUAL",
 
       capturedAt: new Date().toISOString(),
       syncStatus: "PENDING",
@@ -693,8 +573,6 @@ async function saveOfflineSample(event) {
 
     document.getElementById("generatedSampleId").value = "";
 
-    updateGPSMethod();
-
     await loadRegistrationAllocations();
     await loadRegisteredSamples();
     await refreshDashboard();
@@ -730,7 +608,7 @@ async function loadRegisteredSamples() {
       <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
       <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
       <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
-      <p>GPS method: ${escapeHTML(sample.gpsMethod || "Not recorded")}</p>
+      <p>GPS method: Manual</p>
       <p>Status: ${escapeHTML(sample.syncStatus)}</p>
     </div>
   `).join("");
