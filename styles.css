@@ -1,0 +1,164 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7f5;
+  color: #26352c;
+}
+
+.app-header {
+  background: #174d38;
+  color: white;
+  text-align: center;
+  padding: 28px 15px;
+}
+
+.app-header h1 {
+  margin: 0 0 8px;
+  font-size: 27px;
+}
+
+.app-header p {
+  margin: 0 0 15px;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+#connectionStatus {
+  display: inline-block;
+  background: #103b2b;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+main {
+  max-width: 1100px;
+  margin: 25px auto;
+  padding: 0 18px;
+}
+
+.page {
+  display: none;
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+}
+
+.page.active {
+  display: block;
+}
+
+.page h2 {
+  color: #174d38;
+  margin-top: 10px;
+}
+
+.statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 15px;
+  margin: 22px 0 30px;
+}
+
+.stat-card {
+  background: #f4f6f3;
+  border-left: 5px solid #789b82;
+  padding: 20px;
+  border-radius: 7px;
+}
+
+.stat-card span {
+  display: block;
+  font-size: 14px;
+  color: #526258;
+}
+
+.stat-card strong {
+  display: block;
+  margin-top: 10px;
+  color: #174d38;
+  font-size: 28px;
+}
+
+.module-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+button {
+  border: none;
+  border-radius: 6px;
+  background: #174d38;
+  color: white;
+  padding: 13px 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #103b2b;
+}
+
+.back-button {
+  background: #789b82;
+  margin-bottom: 15px;
+}
+
+.back-button:hover {
+  background: #587b62;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 11px;
+  margin: 7px 0 15px;
+  border: 1px solid #cbd5cd;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 13px;
+  color: #34483a;
+}
+
+footer {
+  margin-top: 40px;
+  padding: 22px;
+  text-align: center;
+  background: #103b2b;
+  color: white;
+  font-size: 13px;
+}
+
+footer p {
+  margin-bottom: 0;
+  color: #d7e4da;
+}
+
+@media (max-width: 600px) {
+  .app-header h1 {
+    font-size: 22px;
+  }
+
+  .page {
+    padding: 17px;
+  }
+
+  main {
+    margin: 15px auto;
+    padding: 0 10px;
+  }
+}
