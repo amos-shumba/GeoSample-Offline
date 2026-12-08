@@ -7,7 +7,6 @@ const GEOSAMPLE_API_URL =
   "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
 let offlineAuthToken = sessionStorage.getItem("geosampleOfflineToken") || "";
-
 let currentOfflineUser = null;
 
 /* =====================================
@@ -67,6 +66,10 @@ async function geosampleApiRequest(action, data = {}) {
   return result.data;
 }
 
+/* =====================================
+   APPLICATION STARTUP
+===================================== */
+
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     await openDatabase();
@@ -78,15 +81,140 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (sampleId) {
       showPage("qr");
     } else {
-      showPage("dashboard");
+      const savedUser = sessionStorage.getItem("geosampleOfflineUser");
+
+      if (offlineAuthToken && savedUser) {
+        try {
+          currentOfflineUser = JSON.parse(savedUser);
+          showPage("dashboard");
+          updateLoggedInUser();
+        } catch (error) {
+          clearOfflineLogin();
+          showPage("login");
+        }
+      } else {
+        showPage("login");
+      }
+    }
+
+    const loginForm = document.getElementById("loginForm");
+
+    if (loginForm) {
+      loginForm.addEventListener("submit", loginOfflineUser);
     }
 
     registerServiceWorker();
+
   } catch (error) {
     console.error(error);
     alert("Unable to initialise GeoSample database.");
   }
 });
+
+/* =====================================
+   ONLINE GEOSAMPLE LOGIN
+===================================== */
+
+async function loginOfflineUser(event) {
+  event.preventDefault();
+
+  const message = document.getElementById("loginMessage");
+  const button = document.getElementById("loginButton");
+
+  const userID = document.getElementById("loginUserID").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  message.textContent = "";
+  button.disabled = true;
+  button.textContent = "Signing in...";
+
+  try {
+    const result = await geosampleApiRequest("login", {
+      userID,
+      password
+    });
+
+    if (!result || result.role !== "Geologist") {
+      throw new Error(
+        "Only users with the Geologist role can access offline registration."
+      );
+    }
+
+    if (!result.token) {
+      throw new Error(
+        "The online system did not return a login session."
+      );
+    }
+
+    offlineAuthToken = result.token;
+
+    currentOfflineUser = {
+      userID: result.userID,
+      firstName: result.firstName || "",
+      surname: result.surname || "",
+      role: result.role,
+      displayName:
+        `${result.firstName || ""} ${result.surname || ""}`.trim()
+    };
+
+    sessionStorage.setItem(
+      "geosampleOfflineToken",
+      offlineAuthToken
+    );
+
+    sessionStorage.setItem(
+      "geosampleOfflineUser",
+      JSON.stringify(currentOfflineUser)
+    );
+
+    document.getElementById("loginPassword").value = "";
+
+    showPage("dashboard");
+    updateLoggedInUser();
+
+  } catch (error) {
+    message.textContent =
+      error.message || "Login failed. Please try again.";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Log In";
+  }
+}
+
+function updateLoggedInUser() {
+  const element = document.getElementById("loggedInUser");
+
+  if (element && currentOfflineUser) {
+    element.textContent =
+      "Logged in as: " + currentOfflineUser.displayName +
+      " (" + currentOfflineUser.role + ")";
+  }
+}
+
+function clearOfflineLogin() {
+  offlineAuthToken = "";
+  currentOfflineUser = null;
+
+  sessionStorage.removeItem("geosampleOfflineToken");
+  sessionStorage.removeItem("geosampleOfflineUser");
+}
+
+function logoutOfflineUser() {
+  clearOfflineLogin();
+
+  const password = document.getElementById("loginPassword");
+  const message = document.getElementById("loginMessage");
+
+  if (password) password.value = "";
+  if (message) message.textContent = "";
+
+  showPage("login");
+}
+
+/* =====================================
+   SERVICE WORKER
+===================================== */
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator) {
@@ -117,6 +245,18 @@ window.addEventListener("offline", updateConnectionStatus);
 ===================================== */
 
 function showPage(pageId) {
+  const protectedPages = [
+    "dashboard",
+    "allocation",
+    "registration",
+    "custody",
+    "sync"
+  ];
+
+  if (protectedPages.includes(pageId) && !currentOfflineUser) {
+    pageId = "login";
+  }
+
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
   });
@@ -160,203 +300,234 @@ function showPage(pageId) {
 async function refreshDashboard() {
   const counts = await getDashboardCounts();
 
-  document.getElementById("sampleCount").textContent = counts.samples;
-  document.getElementById("allocationCount").textContent = counts.allocations;
-  document.getElementById("pendingCount").textContent = counts.pending;
-  document.getElementById("custodyCount").textContent = counts.custody;
+  const sampleCount = document.getElementById("sampleCount");
+  const allocationCount = document.getElementById("allocationCount");
+  const pendingCount = document.getElementById("pendingCount");
+  const custodyCount = document.getElementById("custodyCount");
+  const dashboardMessage = document.getElementById("dashboardMessage");
 
-  document.getElementById("dashboardMessage").textContent =
-    "Local database is ready.";
+  if (sampleCount) sampleCount.textContent = counts.samples;
+  if (allocationCount) allocationCount.textContent = counts.allocations;
+  if (pendingCount) pendingCount.textContent = counts.pending;
+  if (custodyCount) custodyCount.textContent = counts.custody;
+
+  if (dashboardMessage) {
+    dashboardMessage.textContent = "Local database is ready.";
+  }
 }
 
 /* =====================================
-   OFFLINE ID ALLOCATION
+   ONLINE OFFLINE ID ALLOCATIONS
 ===================================== */
 
 async function loadAllocationModule() {
   const container = document.getElementById("allocationContent");
 
   container.innerHTML = `
-    <h3>Create Sample ID Allocation</h3>
+    <h3>Retrieve Online Sample ID Allocations</h3>
 
-    <form id="allocationForm">
+    <p>
+      Sample ID allocations are created by an Administrator in the main
+      GeoSample online system. Retrieve your assigned allocations here
+      while connected to the internet.
+    </p>
 
-      <label>Project Name</label>
-      <input id="projectName" required>
-
-      <label>Sample ID Prefix</label>
-      <input id="samplePrefix" maxlength="10" required>
-
-      <label>Number of Digits</label>
-      <select id="numberDigits">
-        <option value="3">3 digits</option>
-        <option value="4">4 digits</option>
-        <option value="5">5 digits</option>
-        <option value="6">6 digits</option>
-      </select>
-
-      <label>Starting Number</label>
-      <input type="number" id="startNumber" min="1" required>
-
-      <label>Ending Number</label>
-      <input type="number" id="endNumber" min="1" required>
-
-      <label>
-        <input type="checkbox" id="includeYear">
-        Include year in Sample ID
-      </label>
-
-      <label>Numbering Year</label>
-      <input type="number" id="numberingYear"
-        value="${new Date().getFullYear()}" required>
-
-      <label>Allocated To</label>
-      <input id="allocatedTo" required>
-
-      <button type="submit">Save Offline Allocation</button>
-
-    </form>
+    <button type="button" id="retrieveAllocationsButton">
+      Retrieve My Allocations
+    </button>
 
     <p id="allocationMessage"></p>
 
     <hr>
 
-    <h3>Saved Allocations</h3>
+    <h3>Allocations Stored on This Device</h3>
+
     <div id="allocationList"></div>
   `;
 
-  document.getElementById("allocationForm")
-    .addEventListener("submit", saveOfflineAllocation);
+  document.getElementById("retrieveAllocationsButton")
+    .addEventListener("click", retrieveOnlineAllocations);
 
   await displayAllocations();
 }
 
-async function saveOfflineAllocation(event) {
-  event.preventDefault();
+/* =====================================
+   RETRIEVE ONLINE ALLOCATIONS
+===================================== */
 
-  const project =
-    document.getElementById("projectName").value.trim();
+async function retrieveOnlineAllocations() {
+  const message = document.getElementById("allocationMessage");
+  const button = document.getElementById("retrieveAllocationsButton");
 
-  const prefix =
-    document.getElementById("samplePrefix")
-      .value.trim().toUpperCase();
-
-  const digits =
-    Number(document.getElementById("numberDigits").value);
-
-  const startNumber =
-    Number(document.getElementById("startNumber").value);
-
-  const endNumber =
-    Number(document.getElementById("endNumber").value);
-
-  const includeYear =
-    document.getElementById("includeYear").checked;
-
-  const numberingYear =
-    Number(document.getElementById("numberingYear").value);
-
-  const allocatedTo =
-    document.getElementById("allocatedTo").value.trim();
-
-  const message =
-    document.getElementById("allocationMessage");
-
-  if (!project || !prefix || !allocatedTo ||
-      !/^[A-Z0-9]+$/.test(prefix)) {
-    message.textContent = "Please enter valid allocation details.";
+  if (!offlineAuthToken || !currentOfflineUser) {
+    message.textContent =
+      "Please log in again using your online GeoSample account.";
     return;
   }
 
-  if (!Number.isInteger(startNumber) ||
-      !Number.isInteger(endNumber) ||
-      startNumber < 1 ||
-      endNumber < startNumber ||
-      endNumber > (10 ** digits) - 1) {
-    message.textContent = "Please enter a valid numbering range.";
+  if (!navigator.onLine) {
+    message.textContent =
+      "Connect to the internet to retrieve your allocations.";
     return;
   }
 
-  if (includeYear &&
-      (!Number.isInteger(numberingYear) ||
-       numberingYear < 2000 || numberingYear > 2100)) {
-    message.textContent = "Please enter a valid numbering year.";
-    return;
-  }
+  button.disabled = true;
+  button.textContent = "Retrieving...";
 
   try {
-    const existing = await getAllRecords("allocations");
+    const deviceID = getOfflineDeviceID();
 
-    const overlap = existing.some(item =>
-      item.status === "ACTIVE" &&
-      item.project.toLowerCase() === project.toLowerCase() &&
-      item.prefix === prefix &&
-      item.includeYear === includeYear &&
-      (!includeYear || item.numberingYear === numberingYear) &&
-      startNumber <= item.endNumber &&
-      endNumber >= item.startNumber
-    );
+    await geosampleApiRequest("verifyDevice", {
+      token: offlineAuthToken,
+      deviceID
+    });
 
-    if (overlap) {
+    const allocationPackage = await geosampleApiRequest("getAllocations", {
+      token: offlineAuthToken,
+      deviceID
+    });
+
+    const onlineAllocations = Array.isArray(allocationPackage.allocations)
+      ? allocationPackage.allocations
+      : [];
+
+    if (!onlineAllocations.length) {
       message.textContent =
-        "This allocation overlaps an existing active range.";
+        "No active allocations have been assigned to this Geologist and device.";
+
+      await displayAllocations();
       return;
     }
 
-    const allocation = {
-      allocationId: "ALLOC-" + Date.now(),
-      project,
-      prefix,
-      digits,
-      startNumber,
-      endNumber,
-      includeYear,
-      numberingYear,
-      nextNumber: startNumber,
-      allocatedTo,
-      status: "ACTIVE",
-      createdAt: new Date().toISOString()
-    };
+    for (const item of onlineAllocations) {
+      const allocationId = String(item.allocationID || "").trim();
 
-    await saveRecord("allocations", allocation);
+      if (!allocationId) continue;
+
+      const existing = await getRecord("allocations", allocationId);
+
+      const startNumber = Number(item.startNumber);
+      const endNumber = Number(item.endNumber);
+
+      if (
+        !Number.isInteger(startNumber) ||
+        !Number.isInteger(endNumber) ||
+        startNumber < 1 ||
+        endNumber < startNumber
+      ) {
+        console.warn("Skipping invalid online allocation:", item);
+        continue;
+      }
+
+      // Preserve the locally advanced Sample ID counter.
+      // Retrieving the same allocation must never reset it to its start.
+      let nextNumber = existing
+        ? Math.max(
+            Number(existing.nextNumber) || startNumber,
+            startNumber
+          )
+        : startNumber;
+
+      nextNumber = Math.min(nextNumber, endNumber + 1);
+
+      const allocation = {
+        allocationId,
+        project: String(item.projectName || ""),
+        prefix: String(item.prefix || "").toUpperCase(),
+        digits: Number(item.digits),
+
+        includeYear:
+          item.includeYear === true ||
+          String(item.includeYear).toLowerCase() === "true",
+
+        numberingYear:
+          Number(item.numberingYear) || new Date().getFullYear(),
+
+        startNumber,
+        endNumber,
+        nextNumber,
+
+        allocatedTo:
+          String(item.userID || currentOfflineUser.userID),
+
+        geologistName: currentOfflineUser.displayName,
+        deviceID: String(item.deviceID || deviceID),
+
+        status: nextNumber > endNumber ? "COMPLETED" : "ACTIVE",
+
+        source: "ONLINE",
+
+        retrievedAt:
+          allocationPackage.retrievedAt || new Date().toISOString()
+      };
+
+      await saveRecord("allocations", allocation);
+    }
 
     message.textContent =
-      "Allocation saved successfully on this device.";
-
-    document.getElementById("allocationForm").reset();
-
-    document.getElementById("numberingYear").value =
-      new Date().getFullYear();
+      "Your online allocations have been retrieved and saved on this device.";
 
     await displayAllocations();
+    await loadRegistrationAllocations();
     await refreshDashboard();
 
   } catch (error) {
-    console.error(error);
+    console.error("Allocation retrieval error:", error);
+
     message.textContent =
-      "Unable to save allocation: " + error.message;
+      error.message ||
+      "Unable to retrieve allocations from the online system.";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Retrieve My Allocations";
   }
 }
+
+/* =====================================
+   DISPLAY SAVED ONLINE ALLOCATIONS
+===================================== */
 
 async function displayAllocations() {
   const container = document.getElementById("allocationList");
   const allocations = await getAllRecords("allocations");
 
-  if (!allocations.length) {
-    container.innerHTML = "<p>No allocations created yet.</p>";
+  const onlineAllocations = allocations.filter(
+    item => item.source === "ONLINE"
+  );
+
+  if (!onlineAllocations.length) {
+    container.innerHTML =
+      "<p>No online allocations have been retrieved on this device yet.</p>";
     return;
   }
 
-  container.innerHTML = allocations.map(item => `
-    <div class="stat-card" style="margin-bottom:12px;">
-      <strong>${escapeHTML(item.project)}</strong>
-      <p>Prefix: ${escapeHTML(item.prefix)}</p>
-      <p>Range: ${item.startNumber} - ${item.endNumber}</p>
-      <p>Allocated to: ${escapeHTML(item.allocatedTo)}</p>
-      <p>Remaining: ${Math.max(0, item.endNumber - item.nextNumber + 1)}</p>
-      <p>Status: ${escapeHTML(item.status)}</p>
-    </div>
-  `).join("");
+  container.innerHTML = onlineAllocations.map(item => {
+    const remaining = Math.max(
+      0,
+      item.endNumber - item.nextNumber + 1
+    );
+
+    return `
+      <div class="stat-card" style="margin-bottom:12px;">
+
+        <strong>${escapeHTML(item.project)}</strong>
+
+        <p>Prefix: ${escapeHTML(item.prefix)}</p>
+
+        <p>Range: ${item.startNumber} - ${item.endNumber}</p>
+
+        <p>Remaining IDs: ${remaining}</p>
+
+        <p>Allocated to: ${escapeHTML(item.allocatedTo)}</p>
+
+        <p>Status: ${escapeHTML(item.status)}</p>
+
+        <p>Source: Main online GeoSample system</p>
+
+      </div>
+    `;
+  }).join("");
 }
 
 /* =====================================
@@ -373,15 +544,18 @@ async function loadRegistrationModule() {
     <form id="sampleForm">
 
       <label>Project / Allocation</label>
+
       <select id="registrationAllocation" required>
         <option value="">Loading projects...</option>
       </select>
 
       <label>Sample ID</label>
+
       <input id="generatedSampleId" readonly
         placeholder="Select project first">
 
       <label>Sample Type</label>
+
       <select id="sampleType" required>
         <option value="">Select sample type</option>
         <option>Soil Sample</option>
@@ -389,21 +563,28 @@ async function loadRegistrationModule() {
       </select>
 
       <label>Sampling Site</label>
+
       <input id="samplingSite" required>
 
       <label>Registered By / Geologist</label>
-      <input id="registeredBy" required>
+
+      <input id="registeredBy" required readonly
+        value="${escapeHTML(currentOfflineUser ? currentOfflineUser.displayName : "")}">
 
       <label>Sampling Method</label>
+
       <input id="samplingMethod">
 
       <label>Sample Colour</label>
+
       <input id="sampleColour">
 
       <label>Geological Description / Observations</label>
+
       <textarea id="geologicalDescription" rows="4"></textarea>
 
       <label>Comments</label>
+
       <textarea id="sampleComments" rows="3"></textarea>
 
       <hr>
@@ -417,14 +598,17 @@ async function loadRegistrationModule() {
       </p>
 
       <label>Latitude</label>
+
       <input id="gpsLatitude" type="number"
         step="any" placeholder="e.g. -13.9500" required>
 
       <label>Longitude</label>
+
       <input id="gpsLongitude" type="number"
         step="any" placeholder="e.g. 33.7833" required>
 
       <label>GPS Accuracy (metres)</label>
+
       <input id="gpsAccuracy" type="number"
         step="any" min="0.1" placeholder="e.g. 5" required>
 
@@ -445,8 +629,16 @@ async function loadRegistrationModule() {
     <hr>
 
     <h3>Registered Samples</h3>
+
     <div id="registeredSampleList"></div>
   `;
+
+  const registeredByInput =
+    document.getElementById("registeredBy");
+
+  if (registeredByInput && currentOfflineUser) {
+    registeredByInput.value = currentOfflineUser.displayName;
+  }
 
   document.getElementById("registrationAllocation")
     .addEventListener("change", prepareNextSampleId);
@@ -459,7 +651,7 @@ async function loadRegistrationModule() {
 }
 
 /* =====================================
-   LOAD AVAILABLE ALLOCATIONS
+   LOAD AVAILABLE ONLINE ALLOCATIONS
 ===================================== */
 
 async function loadRegistrationAllocations() {
@@ -468,7 +660,11 @@ async function loadRegistrationAllocations() {
 
   const allocations = await getAllRecords("allocations");
 
+  const thisDeviceID = getOfflineDeviceID();
+
   const active = allocations.filter(item =>
+    item.source === "ONLINE" &&
+    item.deviceID === thisDeviceID &&
     item.status === "ACTIVE" &&
     item.nextNumber <= item.endNumber
   );
@@ -490,9 +686,13 @@ async function loadRegistrationAllocations() {
 
   if (!active.length) {
     select.innerHTML =
-      '<option value="">No active allocations available</option>';
+      '<option value="">No online allocations available. Retrieve them first.</option>';
   }
 }
+
+/* =====================================
+   PREPARE NEXT SAMPLE ID
+===================================== */
 
 async function prepareNextSampleId() {
   const allocationId =
@@ -519,7 +719,7 @@ async function prepareNextSampleId() {
 }
 
 /* =====================================
-   SAVE GEOLOGICAL SAMPLE
+   SAVE GEOLOGICAL SAMPLE OFFLINE
 ===================================== */
 
 async function saveOfflineSample(event) {
@@ -574,9 +774,11 @@ async function saveOfflineSample(event) {
     const accuracyText =
       document.getElementById("gpsAccuracy").value.trim();
 
-    if (latitudeText === "" ||
-        longitudeText === "" ||
-        accuracyText === "") {
+    if (
+      latitudeText === "" ||
+      longitudeText === "" ||
+      accuracyText === ""
+    ) {
       message.textContent =
         "Please provide latitude, longitude and GPS accuracy.";
       return;
@@ -586,15 +788,21 @@ async function saveOfflineSample(event) {
     const longitude = Number(longitudeText);
     const accuracy = Number(accuracyText);
 
-    if (!Number.isFinite(latitude) ||
-        latitude < -90 || latitude > 90) {
+    if (
+      !Number.isFinite(latitude) ||
+      latitude < -90 ||
+      latitude > 90
+    ) {
       message.textContent =
         "Invalid latitude. Latitude must be between -90 and 90.";
       return;
     }
 
-    if (!Number.isFinite(longitude) ||
-        longitude < -180 || longitude > 180) {
+    if (
+      !Number.isFinite(longitude) ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
       message.textContent =
         "Invalid longitude. Longitude must be between -180 and 180.";
       return;
@@ -619,7 +827,9 @@ async function saveOfflineSample(event) {
       document.getElementById("samplingSite").value.trim();
 
     const registeredBy =
-      document.getElementById("registeredBy").value.trim();
+      currentOfflineUser
+        ? currentOfflineUser.displayName
+        : document.getElementById("registeredBy").value.trim();
 
     if (!sampleType || !samplingSite || !registeredBy) {
       message.textContent =
@@ -770,16 +980,23 @@ async function loadRegisteredSamples() {
 
   container.innerHTML = samples.slice().reverse().map(sample => `
     <div class="stat-card" style="margin-bottom:12px;">
+
       <strong>${escapeHTML(sample.sampleId)}</strong>
 
       <p>Project: ${escapeHTML(sample.project)}</p>
+
       <p>Type: ${escapeHTML(sample.sampleType)}</p>
+
       <p>Site: ${escapeHTML(sample.samplingSite)}</p>
+
       <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
 
       <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
+
       <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
+
       <p>GPS method: Manual</p>
+
       <p>Status: ${escapeHTML(sample.syncStatus)}</p>
 
       <button type="button"
@@ -787,6 +1004,7 @@ async function loadRegisteredSamples() {
         data-sample-id="${escapeHTML(sample.sampleId)}">
         Print QR Label
       </button>
+
     </div>
   `).join("");
 
@@ -977,6 +1195,7 @@ function renderSampleQR(sample, containerId, showPrintButton) {
       const strong = document.createElement("strong");
 
       strong.textContent = label + ": ";
+
       paragraph.appendChild(strong);
       paragraph.appendChild(document.createTextNode(String(value)));
 
@@ -1027,6 +1246,7 @@ function renderSampleQR(sample, containerId, showPrintButton) {
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
     });
+
   } catch (error) {
     console.error(error);
 
@@ -1214,6 +1434,7 @@ async function printSampleQR(sampleId) {
 
   } catch (error) {
     console.error(error);
+
     printWindow.close();
 
     alert("Unable to prepare QR label: " + error.message);
