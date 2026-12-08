@@ -1,4 +1,72 @@
 
+/* =====================================
+   GEOSAMPLE ONLINE CONNECTION
+===================================== */
+
+const GEOSAMPLE_API_URL =
+  "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
+
+let offlineAuthToken = sessionStorage.getItem("geosampleOfflineToken") || "";
+
+let currentOfflineUser = null;
+
+/* =====================================
+   DEVICE IDENTIFICATION
+===================================== */
+
+function getOfflineDeviceID() {
+  let deviceID = localStorage.getItem("geosampleDeviceID");
+
+  if (!deviceID) {
+    deviceID = "GS-" + (
+      window.crypto && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now() + "-" + Math.random().toString(36).slice(2, 12)
+    );
+
+    localStorage.setItem("geosampleDeviceID", deviceID);
+  }
+
+  return deviceID;
+}
+
+/* =====================================
+   ONLINE API REQUEST
+===================================== */
+
+async function geosampleApiRequest(action, data = {}) {
+  if (!navigator.onLine) {
+    throw new Error(
+      "An internet connection is required for this operation."
+    );
+  }
+
+  const response = await fetch(GEOSAMPLE_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify({
+      action,
+      ...data
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("Unable to contact the GeoSample online system.");
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(
+      result.message || "The online system rejected the request."
+    );
+  }
+
+  return result.data;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     await openDatabase();
