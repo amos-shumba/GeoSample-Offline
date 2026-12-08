@@ -6,17 +6,25 @@
 const GEOSAMPLE_API_URL =
   "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
-let offlineAuthToken = sessionStorage.getItem("geosampleOfflineToken") || "";
+let offlineAuthToken =
+  sessionStorage.getItem("geosampleOfflineToken") || "";
+
 let currentOfflineUser = null;
+
+let offlineDeviceStatus =
+  localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
+
 
 /* =====================================
    DEVICE IDENTIFICATION
 ===================================== */
 
 function getOfflineDeviceID() {
+
   let deviceID = localStorage.getItem("geosampleDeviceID");
 
   if (!deviceID) {
+
     deviceID = "GS-" + (
       window.crypto && crypto.randomUUID
         ? crypto.randomUUID()
@@ -29,11 +37,13 @@ function getOfflineDeviceID() {
   return deviceID;
 }
 
+
 /* =====================================
    ONLINE API REQUEST
 ===================================== */
 
 async function geosampleApiRequest(action, data = {}) {
+
   if (!navigator.onLine) {
     throw new Error(
       "An internet connection is required for this operation."
@@ -42,9 +52,11 @@ async function geosampleApiRequest(action, data = {}) {
 
   const response = await fetch(GEOSAMPLE_API_URL, {
     method: "POST",
+
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
+
     body: JSON.stringify({
       action,
       ...data
@@ -52,7 +64,9 @@ async function geosampleApiRequest(action, data = {}) {
   });
 
   if (!response.ok) {
-    throw new Error("Unable to contact the GeoSample online system.");
+    throw new Error(
+      "Unable to contact the GeoSample online system."
+    );
   }
 
   const result = await response.json();
@@ -66,81 +80,208 @@ async function geosampleApiRequest(action, data = {}) {
   return result.data;
 }
 
+
+/* =====================================
+   AUTOMATIC DEVICE REGISTRATION
+===================================== */
+
+async function registerCurrentOfflineDevice() {
+
+  if (!offlineAuthToken || !currentOfflineUser) {
+    throw new Error("Please log in again.");
+  }
+
+  const deviceID = getOfflineDeviceID();
+
+  const result = await geosampleApiRequest(
+    "registerDevice",
+    {
+      token: offlineAuthToken,
+      deviceID: deviceID,
+      deviceName: navigator.userAgent.substring(0, 100)
+    }
+  );
+
+  offlineDeviceStatus = result.status || "UNKNOWN";
+
+  localStorage.setItem(
+    "geosampleDeviceStatus",
+    offlineDeviceStatus
+  );
+
+  return result;
+}
+
+
 /* =====================================
    APPLICATION STARTUP
 ===================================== */
 
 document.addEventListener("DOMContentLoaded", async () => {
+
   try {
+
     await openDatabase();
+
     updateConnectionStatus();
+
     await refreshDashboard();
 
-    const sampleId = new URLSearchParams(window.location.search).get("id");
+    const sampleId =
+      new URLSearchParams(window.location.search).get("id");
 
     if (sampleId) {
+
       showPage("qr");
+
     } else {
-      const savedUser = sessionStorage.getItem("geosampleOfflineUser");
+
+      const savedUser =
+        sessionStorage.getItem("geosampleOfflineUser");
 
       if (offlineAuthToken && savedUser) {
+
         try {
+
           currentOfflineUser = JSON.parse(savedUser);
+
           showPage("dashboard");
+
           updateLoggedInUser();
+
+          if (navigator.onLine) {
+
+            try {
+
+              const deviceResult =
+                await registerCurrentOfflineDevice();
+
+              updateDeviceStatusMessage(deviceResult);
+
+            } catch (error) {
+
+              console.error(
+                "Device verification error:",
+                error
+              );
+
+              const message =
+                document.getElementById("dashboardMessage");
+
+              if (message) {
+                message.textContent =
+                  "Unable to verify this device online. " +
+                  error.message;
+              }
+            }
+          }
+
         } catch (error) {
+
           clearOfflineLogin();
+
           showPage("login");
         }
+
       } else {
+
         showPage("login");
       }
     }
 
-    const loginForm = document.getElementById("loginForm");
+    const loginForm =
+      document.getElementById("loginForm");
 
     if (loginForm) {
-      loginForm.addEventListener("submit", loginOfflineUser);
+      loginForm.addEventListener(
+        "submit",
+        loginOfflineUser
+      );
     }
 
     registerServiceWorker();
 
   } catch (error) {
+
     console.error(error);
-    alert("Unable to initialise GeoSample database.");
+
+    alert(
+      "Unable to initialise GeoSample database."
+    );
   }
 });
+
+
+/* =====================================
+   DEVICE STATUS MESSAGE
+===================================== */
+
+function updateDeviceStatusMessage(result) {
+
+  const message =
+    document.getElementById("dashboardMessage");
+
+  if (!message) return;
+
+  if (result.status === "Active") {
+
+    message.textContent =
+      "Device approved. You can retrieve your Sample ID allocations.";
+
+  } else {
+
+    message.textContent =
+      "Device registered successfully. Pending Administrator approval. " +
+      "You cannot retrieve allocations until the device is approved.";
+  }
+}
+
 
 /* =====================================
    ONLINE GEOSAMPLE LOGIN
 ===================================== */
 
 async function loginOfflineUser(event) {
+
   event.preventDefault();
 
-  const message = document.getElementById("loginMessage");
-  const button = document.getElementById("loginButton");
+  const message =
+    document.getElementById("loginMessage");
 
-  const userID = document.getElementById("loginUserID").value.trim();
-  const password = document.getElementById("loginPassword").value;
+  const button =
+    document.getElementById("loginButton");
+
+  const userID =
+    document.getElementById("loginUserID").value.trim();
+
+  const password =
+    document.getElementById("loginPassword").value;
 
   message.textContent = "";
+
   button.disabled = true;
+
   button.textContent = "Signing in...";
 
   try {
-    const result = await geosampleApiRequest("login", {
-      userID,
-      password
-    });
+
+    const result = await geosampleApiRequest(
+      "login",
+      {
+        userID,
+        password
+      }
+    );
 
     if (!result || result.role !== "Geologist") {
+
       throw new Error(
-        "Only users with the Geologist role can access offline registration."
+        "Only Geologists can access offline registration."
       );
     }
 
     if (!result.token) {
+
       throw new Error(
         "The online system did not return a login session."
       );
@@ -149,10 +290,15 @@ async function loginOfflineUser(event) {
     offlineAuthToken = result.token;
 
     currentOfflineUser = {
+
       userID: result.userID,
+
       firstName: result.firstName || "",
+
       surname: result.surname || "",
+
       role: result.role,
+
       displayName:
         `${result.firstName || ""} ${result.surname || ""}`.trim()
     };
@@ -169,82 +315,153 @@ async function loginOfflineUser(event) {
 
     document.getElementById("loginPassword").value = "";
 
+    // Automatically register this browser/device.
+    const deviceResult =
+      await registerCurrentOfflineDevice();
+
     showPage("dashboard");
+
     updateLoggedInUser();
 
+    updateDeviceStatusMessage(deviceResult);
+
   } catch (error) {
+
     message.textContent =
       error.message || "Login failed. Please try again.";
 
   } finally {
+
     button.disabled = false;
+
     button.textContent = "Log In";
   }
 }
 
+
+/* =====================================
+   LOGGED-IN USER
+===================================== */
+
 function updateLoggedInUser() {
-  const element = document.getElementById("loggedInUser");
+
+  const element =
+    document.getElementById("loggedInUser");
 
   if (element && currentOfflineUser) {
+
     element.textContent =
-      "Logged in as: " + currentOfflineUser.displayName +
+      "Logged in as: " +
+      currentOfflineUser.displayName +
       " (" + currentOfflineUser.role + ")";
   }
 }
 
+
+/* =====================================
+   CLEAR LOGIN
+===================================== */
+
 function clearOfflineLogin() {
+
   offlineAuthToken = "";
+
   currentOfflineUser = null;
 
   sessionStorage.removeItem("geosampleOfflineToken");
+
   sessionStorage.removeItem("geosampleOfflineUser");
 }
 
+
+/* =====================================
+   LOG OUT
+===================================== */
+
 function logoutOfflineUser() {
+
   clearOfflineLogin();
 
-  const password = document.getElementById("loginPassword");
-  const message = document.getElementById("loginMessage");
+  const password =
+    document.getElementById("loginPassword");
+
+  const message =
+    document.getElementById("loginMessage");
 
   if (password) password.value = "";
+
   if (message) message.textContent = "";
 
   showPage("login");
 }
+
 
 /* =====================================
    SERVICE WORKER
 ===================================== */
 
 function registerServiceWorker() {
+
   if ("serviceWorker" in navigator) {
+
     navigator.serviceWorker.register("./service-worker.js")
       .catch(error => console.error(error));
   }
 }
+
 
 /* =====================================
    CONNECTION STATUS
 ===================================== */
 
 function updateConnectionStatus() {
-  const element = document.getElementById("connectionStatus");
+
+  const element =
+    document.getElementById("connectionStatus");
 
   if (element) {
+
     element.textContent = navigator.onLine
       ? "ONLINE - Local storage ready"
       : "OFFLINE - Working on this device";
   }
 }
 
-window.addEventListener("online", updateConnectionStatus);
-window.addEventListener("offline", updateConnectionStatus);
+window.addEventListener(
+  "online",
+  async () => {
+
+    updateConnectionStatus();
+
+    if (offlineAuthToken && currentOfflineUser) {
+
+      try {
+
+        const result =
+          await registerCurrentOfflineDevice();
+
+        updateDeviceStatusMessage(result);
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    }
+  }
+);
+
+window.addEventListener(
+  "offline",
+  updateConnectionStatus
+);
+
 
 /* =====================================
    PAGE NAVIGATION
 ===================================== */
 
 function showPage(pageId) {
+
   const protectedPages = [
     "dashboard",
     "allocation",
@@ -253,15 +470,21 @@ function showPage(pageId) {
     "sync"
   ];
 
-  if (protectedPages.includes(pageId) && !currentOfflineUser) {
+  if (
+    protectedPages.includes(pageId) &&
+    !currentOfflineUser
+  ) {
+
     pageId = "login";
   }
 
   document.querySelectorAll(".page").forEach(page => {
+
     page.classList.remove("active");
   });
 
-  const page = document.getElementById(pageId);
+  const page =
+    document.getElementById(pageId);
 
   if (page) {
     page.classList.add("active");
@@ -280,57 +503,94 @@ function showPage(pageId) {
   }
 
   if (pageId === "qr") {
+
     loadQRModule().catch(error => {
+
       console.error("QR Module Error:", error);
 
-      const container = document.getElementById("qrContent");
+      const container =
+        document.getElementById("qrContent");
 
       if (container) {
+
         container.innerHTML =
-          "<p>QR loading error: " + escapeHTML(error.message) + "</p>";
+          "<p>QR loading error: " +
+          escapeHTML(error.message) +
+          "</p>";
       }
     });
   }
 }
+
 
 /* =====================================
    DASHBOARD
 ===================================== */
 
 async function refreshDashboard() {
+
   const counts = await getDashboardCounts();
 
-  const sampleCount = document.getElementById("sampleCount");
-  const allocationCount = document.getElementById("allocationCount");
-  const pendingCount = document.getElementById("pendingCount");
-  const custodyCount = document.getElementById("custodyCount");
-  const dashboardMessage = document.getElementById("dashboardMessage");
+  const sampleCount =
+    document.getElementById("sampleCount");
 
-  if (sampleCount) sampleCount.textContent = counts.samples;
-  if (allocationCount) allocationCount.textContent = counts.allocations;
-  if (pendingCount) pendingCount.textContent = counts.pending;
-  if (custodyCount) custodyCount.textContent = counts.custody;
+  const allocationCount =
+    document.getElementById("allocationCount");
 
-  if (dashboardMessage) {
-    dashboardMessage.textContent = "Local database is ready.";
+  const pendingCount =
+    document.getElementById("pendingCount");
+
+  const custodyCount =
+    document.getElementById("custodyCount");
+
+  const dashboardMessage =
+    document.getElementById("dashboardMessage");
+
+  if (sampleCount) {
+    sampleCount.textContent = counts.samples;
+  }
+
+  if (allocationCount) {
+    allocationCount.textContent = counts.allocations;
+  }
+
+  if (pendingCount) {
+    pendingCount.textContent = counts.pending;
+  }
+
+  if (custodyCount) {
+    custodyCount.textContent = counts.custody;
+  }
+
+  if (
+    dashboardMessage &&
+    !offlineAuthToken
+  ) {
+    dashboardMessage.textContent =
+      "Local database is ready.";
   }
 }
+
 
 /* =====================================
    ONLINE OFFLINE ID ALLOCATIONS
 ===================================== */
 
 async function loadAllocationModule() {
-  const container = document.getElementById("allocationContent");
+
+  const container =
+    document.getElementById("allocationContent");
 
   container.innerHTML = `
+
     <h3>Retrieve Online Sample ID Allocations</h3>
 
     <p>
-      Sample ID allocations are created by an Administrator in the main
-      GeoSample online system. Retrieve your assigned allocations here
-      while connected to the internet.
+      Sample ID allocations are created by an Administrator
+      in the main GeoSample online system.
     </p>
+
+    <p id="allocationDeviceStatus"></p>
 
     <button type="button" id="retrieveAllocationsButton">
       Retrieve My Allocations
@@ -345,69 +605,120 @@ async function loadAllocationModule() {
     <div id="allocationList"></div>
   `;
 
-  document.getElementById("retrieveAllocationsButton")
-    .addEventListener("click", retrieveOnlineAllocations);
+  const button =
+    document.getElementById("retrieveAllocationsButton");
+
+  button.addEventListener(
+    "click",
+    retrieveOnlineAllocations
+  );
+
+  const statusElement =
+    document.getElementById("allocationDeviceStatus");
+
+  if (statusElement) {
+
+    statusElement.textContent =
+      "Device status: " + offlineDeviceStatus;
+  }
 
   await displayAllocations();
 }
+
 
 /* =====================================
    RETRIEVE ONLINE ALLOCATIONS
 ===================================== */
 
 async function retrieveOnlineAllocations() {
-  const message = document.getElementById("allocationMessage");
-  const button = document.getElementById("retrieveAllocationsButton");
+
+  const message =
+    document.getElementById("allocationMessage");
+
+  const button =
+    document.getElementById("retrieveAllocationsButton");
 
   if (!offlineAuthToken || !currentOfflineUser) {
+
     message.textContent =
       "Please log in again using your online GeoSample account.";
+
     return;
   }
 
   if (!navigator.onLine) {
+
     message.textContent =
       "Connect to the internet to retrieve your allocations.";
+
     return;
   }
 
   button.disabled = true;
-  button.textContent = "Retrieving...";
+
+  button.textContent = "Checking device approval...";
 
   try {
+
     const deviceID = getOfflineDeviceID();
 
-    await geosampleApiRequest("verifyDevice", {
-      token: offlineAuthToken,
-      deviceID
-    });
+    // First verify that the device is approved.
+    await geosampleApiRequest(
+      "verifyDevice",
+      {
+        token: offlineAuthToken,
+        deviceID
+      }
+    );
 
-    const allocationPackage = await geosampleApiRequest("getAllocations", {
-      token: offlineAuthToken,
-      deviceID
-    });
+    offlineDeviceStatus = "Active";
 
-    const onlineAllocations = Array.isArray(allocationPackage.allocations)
-      ? allocationPackage.allocations
-      : [];
+    localStorage.setItem(
+      "geosampleDeviceStatus",
+      offlineDeviceStatus
+    );
+
+    button.textContent = "Retrieving allocations...";
+
+    const allocationPackage =
+      await geosampleApiRequest(
+        "getAllocations",
+        {
+          token: offlineAuthToken,
+          deviceID
+        }
+      );
+
+    const onlineAllocations =
+      Array.isArray(allocationPackage.allocations)
+        ? allocationPackage.allocations
+        : [];
 
     if (!onlineAllocations.length) {
+
       message.textContent =
-        "No active allocations have been assigned to this Geologist and device.";
+        "Your device is approved, but no allocations have been assigned to you yet.";
 
       await displayAllocations();
+
       return;
     }
 
     for (const item of onlineAllocations) {
-      const allocationId = String(item.allocationID || "").trim();
+
+      const allocationId =
+        String(item.allocationID || "").trim();
 
       if (!allocationId) continue;
 
-      const existing = await getRecord("allocations", allocationId);
+      const existing =
+        await getRecord("allocations", allocationId);
 
-      const startNumber = Number(item.startNumber);
-      const endNumber = Number(item.endNumber);
+      const startNumber =
+        Number(item.startNumber);
+
+      const endNumber =
+        Number(item.endNumber);
 
       if (
         !Number.isInteger(startNumber) ||
@@ -415,12 +726,16 @@ async function retrieveOnlineAllocations() {
         startNumber < 1 ||
         endNumber < startNumber
       ) {
-        console.warn("Skipping invalid online allocation:", item);
+
+        console.warn(
+          "Skipping invalid online allocation:",
+          item
+        );
+
         continue;
       }
 
-      // Preserve the locally advanced Sample ID counter.
-      // Retrieving the same allocation must never reset it to its start.
+      // Never reset a locally advanced counter.
       let nextNumber = existing
         ? Math.max(
             Number(existing.nextNumber) || startNumber,
@@ -428,12 +743,19 @@ async function retrieveOnlineAllocations() {
           )
         : startNumber;
 
-      nextNumber = Math.min(nextNumber, endNumber + 1);
+      nextNumber = Math.min(
+        nextNumber,
+        endNumber + 1
+      );
 
       const allocation = {
+
         allocationId,
+
         project: String(item.projectName || ""),
+
         prefix: String(item.prefix || "").toUpperCase(),
+
         digits: Number(item.digits),
 
         includeYear:
@@ -441,104 +763,144 @@ async function retrieveOnlineAllocations() {
           String(item.includeYear).toLowerCase() === "true",
 
         numberingYear:
-          Number(item.numberingYear) || new Date().getFullYear(),
+          Number(item.numberingYear) ||
+          new Date().getFullYear(),
 
         startNumber,
+
         endNumber,
+
         nextNumber,
 
         allocatedTo:
           String(item.userID || currentOfflineUser.userID),
 
-        geologistName: currentOfflineUser.displayName,
-        deviceID: String(item.deviceID || deviceID),
+        geologistName:
+          currentOfflineUser.displayName,
 
-        status: nextNumber > endNumber ? "COMPLETED" : "ACTIVE",
+        deviceID:
+          String(item.deviceID || deviceID),
+
+        status:
+          nextNumber > endNumber
+            ? "COMPLETED"
+            : "ACTIVE",
 
         source: "ONLINE",
 
         retrievedAt:
-          allocationPackage.retrievedAt || new Date().toISOString()
+          allocationPackage.retrievedAt ||
+          new Date().toISOString()
       };
 
-      await saveRecord("allocations", allocation);
+      await saveRecord(
+        "allocations",
+        allocation
+      );
     }
 
     message.textContent =
       "Your online allocations have been retrieved and saved on this device.";
 
     await displayAllocations();
+
     await loadRegistrationAllocations();
+
     await refreshDashboard();
 
   } catch (error) {
-    console.error("Allocation retrieval error:", error);
+
+    console.error(
+      "Allocation retrieval error:",
+      error
+    );
 
     message.textContent =
       error.message ||
       "Unable to retrieve allocations from the online system.";
 
   } finally {
+
     button.disabled = false;
+
     button.textContent = "Retrieve My Allocations";
   }
 }
+
 
 /* =====================================
    DISPLAY SAVED ONLINE ALLOCATIONS
 ===================================== */
 
 async function displayAllocations() {
-  const container = document.getElementById("allocationList");
-  const allocations = await getAllRecords("allocations");
 
-  const onlineAllocations = allocations.filter(
-    item => item.source === "ONLINE"
-  );
+  const container =
+    document.getElementById("allocationList");
+
+  const allocations =
+    await getAllRecords("allocations");
+
+  const onlineAllocations =
+    allocations.filter(
+      item => item.source === "ONLINE"
+    );
 
   if (!onlineAllocations.length) {
+
     container.innerHTML =
       "<p>No online allocations have been retrieved on this device yet.</p>";
+
     return;
   }
 
-  container.innerHTML = onlineAllocations.map(item => {
-    const remaining = Math.max(
-      0,
-      item.endNumber - item.nextNumber + 1
-    );
+  container.innerHTML =
+    onlineAllocations.map(item => {
 
-    return `
-      <div class="stat-card" style="margin-bottom:12px;">
+      const remaining = Math.max(
+        0,
+        item.endNumber - item.nextNumber + 1
+      );
 
-        <strong>${escapeHTML(item.project)}</strong>
+      return `
 
-        <p>Prefix: ${escapeHTML(item.prefix)}</p>
+        <div class="stat-card" style="margin-bottom:12px;">
 
-        <p>Range: ${item.startNumber} - ${item.endNumber}</p>
+          <strong>${escapeHTML(item.project)}</strong>
 
-        <p>Remaining IDs: ${remaining}</p>
+          <p>Prefix: ${escapeHTML(item.prefix)}</p>
 
-        <p>Allocated to: ${escapeHTML(item.allocatedTo)}</p>
+          <p>
+            Range: ${item.startNumber} - ${item.endNumber}
+          </p>
 
-        <p>Status: ${escapeHTML(item.status)}</p>
+          <p>Remaining IDs: ${remaining}</p>
 
-        <p>Source: Main online GeoSample system</p>
+          <p>
+            Allocated to: ${escapeHTML(item.allocatedTo)}
+          </p>
 
-      </div>
-    `;
-  }).join("");
+          <p>Status: ${escapeHTML(item.status)}</p>
+
+          <p>Source: Main online GeoSample system</p>
+
+        </div>
+      `;
+
+    }).join("");
 }
+
 
 /* =====================================
    SAMPLE REGISTRATION
 ===================================== */
 
 async function loadRegistrationModule() {
+
   const container =
     document.getElementById("registrationContent");
 
   container.innerHTML = `
+
     <h3>Register Geological Sample</h3>
 
     <form id="sampleForm">
@@ -551,8 +913,11 @@ async function loadRegistrationModule() {
 
       <label>Sample ID</label>
 
-      <input id="generatedSampleId" readonly
-        placeholder="Select project first">
+      <input
+        id="generatedSampleId"
+        readonly
+        placeholder="Select project first"
+      >
 
       <label>Sample Type</label>
 
@@ -568,8 +933,12 @@ async function loadRegistrationModule() {
 
       <label>Registered By / Geologist</label>
 
-      <input id="registeredBy" required readonly
-        value="${escapeHTML(currentOfflineUser ? currentOfflineUser.displayName : "")}">
+      <input
+        id="registeredBy"
+        required
+        readonly
+        value="${escapeHTML(currentOfflineUser ? currentOfflineUser.displayName : "")}"
+      >
 
       <label>Sampling Method</label>
 
@@ -599,18 +968,34 @@ async function loadRegistrationModule() {
 
       <label>Latitude</label>
 
-      <input id="gpsLatitude" type="number"
-        step="any" placeholder="e.g. -13.9500" required>
+      <input
+        id="gpsLatitude"
+        type="number"
+        step="any"
+        placeholder="e.g. -13.9500"
+        required
+      >
 
       <label>Longitude</label>
 
-      <input id="gpsLongitude" type="number"
-        step="any" placeholder="e.g. 33.7833" required>
+      <input
+        id="gpsLongitude"
+        type="number"
+        step="any"
+        placeholder="e.g. 33.7833"
+        required
+      >
 
       <label>GPS Accuracy (metres)</label>
 
-      <input id="gpsAccuracy" type="number"
-        step="any" min="0.1" placeholder="e.g. 5" required>
+      <input
+        id="gpsAccuracy"
+        type="number"
+        step="any"
+        min="0.1"
+        placeholder="e.g. 5"
+        required
+      >
 
       <p id="gpsMessage">
         Manual GPS entry is enabled.
@@ -618,7 +1003,9 @@ async function loadRegistrationModule() {
 
       <hr>
 
-      <button type="submit">Save Sample Offline</button>
+      <button type="submit">
+        Save Sample Offline
+      </button>
 
     </form>
 
@@ -637,35 +1024,52 @@ async function loadRegistrationModule() {
     document.getElementById("registeredBy");
 
   if (registeredByInput && currentOfflineUser) {
-    registeredByInput.value = currentOfflineUser.displayName;
+
+    registeredByInput.value =
+      currentOfflineUser.displayName;
   }
 
   document.getElementById("registrationAllocation")
-    .addEventListener("change", prepareNextSampleId);
+    .addEventListener(
+      "change",
+      prepareNextSampleId
+    );
 
   document.getElementById("sampleForm")
-    .addEventListener("submit", saveOfflineSample);
+    .addEventListener(
+      "submit",
+      saveOfflineSample
+    );
 
   await loadRegistrationAllocations();
+
   await loadRegisteredSamples();
 }
+
 
 /* =====================================
    LOAD AVAILABLE ONLINE ALLOCATIONS
 ===================================== */
 
 async function loadRegistrationAllocations() {
+
   const select =
     document.getElementById("registrationAllocation");
 
-  const allocations = await getAllRecords("allocations");
+  const allocations =
+    await getAllRecords("allocations");
 
-  const thisDeviceID = getOfflineDeviceID();
+  const thisDeviceID =
+    getOfflineDeviceID();
 
   const active = allocations.filter(item =>
+
     item.source === "ONLINE" &&
+
     item.deviceID === thisDeviceID &&
+
     item.status === "ACTIVE" &&
+
     item.nextNumber <= item.endNumber
   );
 
@@ -673,7 +1077,9 @@ async function loadRegistrationAllocations() {
     '<option value="">Select project</option>';
 
   active.forEach(item => {
-    const option = document.createElement("option");
+
+    const option =
+      document.createElement("option");
 
     option.value = item.allocationId;
 
@@ -685,16 +1091,19 @@ async function loadRegistrationAllocations() {
   });
 
   if (!active.length) {
+
     select.innerHTML =
       '<option value="">No online allocations available. Retrieve them first.</option>';
   }
 }
+
 
 /* =====================================
    PREPARE NEXT SAMPLE ID
 ===================================== */
 
 async function prepareNextSampleId() {
+
   const allocationId =
     document.getElementById("registrationAllocation").value;
 
@@ -702,27 +1111,34 @@ async function prepareNextSampleId() {
     await getRecord("allocations", allocationId);
 
   if (!allocation) {
+
     document.getElementById("generatedSampleId").value = "";
+
     return;
   }
 
   const number = String(allocation.nextNumber)
     .padStart(allocation.digits, "0");
 
-  let sampleId = `${allocation.prefix}-${number}`;
+  let sampleId =
+    `${allocation.prefix}-${number}`;
 
   if (allocation.includeYear) {
+
     sampleId += `/${allocation.numberingYear}`;
   }
 
-  document.getElementById("generatedSampleId").value = sampleId;
+  document.getElementById("generatedSampleId").value =
+    sampleId;
 }
+
 
 /* =====================================
    SAVE GEOLOGICAL SAMPLE OFFLINE
 ===================================== */
 
 async function saveOfflineSample(event) {
+
   event.preventDefault();
 
   const message =
@@ -732,22 +1148,31 @@ async function saveOfflineSample(event) {
     document.getElementById("registrationAllocation").value;
 
   try {
+
     const allocation =
       await getRecord("allocations", allocationId);
 
-    if (!allocation || allocation.status !== "ACTIVE") {
+    if (
+      !allocation ||
+      allocation.status !== "ACTIVE"
+    ) {
+
       message.textContent =
         "Please select a valid active allocation.";
+
       return;
     }
 
     if (allocation.nextNumber > allocation.endNumber) {
+
       message.textContent =
         "This allocation has no remaining Sample IDs.";
+
       return;
     }
 
-    const expectedNumber = allocation.nextNumber;
+    const expectedNumber =
+      allocation.nextNumber;
 
     const expectedId =
       `${allocation.prefix}-${String(expectedNumber)
@@ -760,8 +1185,10 @@ async function saveOfflineSample(event) {
       document.getElementById("generatedSampleId").value;
 
     if (sampleId !== expectedId) {
+
       message.textContent =
         "Sample ID has changed. Please reselect the project.";
+
       return;
     }
 
@@ -779,13 +1206,17 @@ async function saveOfflineSample(event) {
       longitudeText === "" ||
       accuracyText === ""
     ) {
+
       message.textContent =
         "Please provide latitude, longitude and GPS accuracy.";
+
       return;
     }
 
     const latitude = Number(latitudeText);
+
     const longitude = Number(longitudeText);
+
     const accuracy = Number(accuracyText);
 
     if (
@@ -793,8 +1224,10 @@ async function saveOfflineSample(event) {
       latitude < -90 ||
       latitude > 90
     ) {
+
       message.textContent =
         "Invalid latitude. Latitude must be between -90 and 90.";
+
       return;
     }
 
@@ -803,20 +1236,29 @@ async function saveOfflineSample(event) {
       longitude < -180 ||
       longitude > 180
     ) {
+
       message.textContent =
         "Invalid longitude. Longitude must be between -180 and 180.";
+
       return;
     }
 
-    if (!Number.isFinite(accuracy) || accuracy <= 0) {
+    if (
+      !Number.isFinite(accuracy) ||
+      accuracy <= 0
+    ) {
+
       message.textContent =
         "Please enter a valid GPS accuracy greater than zero.";
+
       return;
     }
 
     if (accuracy > 10) {
+
       message.textContent =
         "GPS accuracy is greater than 10 metres. Please obtain a more accurate location.";
+
       return;
     }
 
@@ -831,18 +1273,30 @@ async function saveOfflineSample(event) {
         ? currentOfflineUser.displayName
         : document.getElementById("registeredBy").value.trim();
 
-    if (!sampleType || !samplingSite || !registeredBy) {
+    if (
+      !sampleType ||
+      !samplingSite ||
+      !registeredBy
+    ) {
+
       message.textContent =
         "Complete all required sample details.";
+
       return;
     }
 
     const sample = {
+
       sampleId,
+
       allocationId,
+
       project: allocation.project,
+
       sampleType,
+
       samplingSite,
+
       registeredBy,
 
       samplingMethod:
@@ -858,26 +1312,35 @@ async function saveOfflineSample(event) {
         document.getElementById("sampleComments").value.trim(),
 
       latitude,
+
       longitude,
+
       gpsAccuracy: accuracy,
+
       gpsMethod: "MANUAL",
 
       capturedAt: new Date().toISOString(),
+
       syncStatus: "PENDING",
+
       syncAttempts: 0
     };
 
-    const existingSample = await getSampleById(sampleId);
+    const existingSample =
+      await getSampleById(sampleId);
 
     if (existingSample) {
+
       message.textContent =
         "This Sample ID has already been registered.";
+
       return;
     }
 
     const db = await openDatabase();
 
     await new Promise((resolve, reject) => {
+
       const transaction = db.transaction(
         ["samples", "allocations"],
         "readwrite"
@@ -895,7 +1358,9 @@ async function saveOfflineSample(event) {
       let failure = null;
 
       allocationRequest.onsuccess = () => {
-        const currentAllocation = allocationRequest.result;
+
+        const currentAllocation =
+          allocationRequest.result;
 
         if (
           !currentAllocation ||
@@ -903,28 +1368,34 @@ async function saveOfflineSample(event) {
           currentAllocation.nextNumber !== expectedNumber ||
           currentAllocation.nextNumber > currentAllocation.endNumber
         ) {
+
           failure = new Error(
             "The allocation has changed. Please select the project again."
           );
 
           transaction.abort();
+
           return;
         }
 
         sampleStore.add(sample);
 
         currentAllocation.nextNumber += 1;
+
         allocationStore.put(currentAllocation);
       };
 
       allocationRequest.onerror = () => {
+
         failure = allocationRequest.error;
+
         transaction.abort();
       };
 
       transaction.oncomplete = () => resolve();
 
       transaction.onerror = () => {
+
         reject(
           failure ||
           transaction.error ||
@@ -933,6 +1404,7 @@ async function saveOfflineSample(event) {
       };
 
       transaction.onabort = () => {
+
         reject(
           failure ||
           transaction.error ||
@@ -945,15 +1417,23 @@ async function saveOfflineSample(event) {
       `Sample ${sampleId} saved successfully on this device.`;
 
     document.getElementById("sampleForm").reset();
+
     document.getElementById("generatedSampleId").value = "";
 
     await loadRegistrationAllocations();
+
     await loadRegisteredSamples();
+
     await refreshDashboard();
 
-    renderSampleQR(sample, "latestSampleQR", true);
+    renderSampleQR(
+      sample,
+      "latestSampleQR",
+      true
+    );
 
   } catch (error) {
+
     console.error(error);
 
     message.textContent =
@@ -962,68 +1442,83 @@ async function saveOfflineSample(event) {
   }
 }
 
+
 /* =====================================
    DISPLAY REGISTERED SAMPLES
 ===================================== */
 
 async function loadRegisteredSamples() {
+
   const container =
     document.getElementById("registeredSampleList");
 
-  const samples = await getAllRecords("samples");
+  const samples =
+    await getAllRecords("samples");
 
   if (!samples.length) {
+
     container.innerHTML =
       "<p>No samples registered yet.</p>";
+
     return;
   }
 
-  container.innerHTML = samples.slice().reverse().map(sample => `
-    <div class="stat-card" style="margin-bottom:12px;">
+  container.innerHTML =
+    samples.slice().reverse().map(sample => `
 
-      <strong>${escapeHTML(sample.sampleId)}</strong>
+      <div class="stat-card" style="margin-bottom:12px;">
 
-      <p>Project: ${escapeHTML(sample.project)}</p>
+        <strong>${escapeHTML(sample.sampleId)}</strong>
 
-      <p>Type: ${escapeHTML(sample.sampleType)}</p>
+        <p>Project: ${escapeHTML(sample.project)}</p>
 
-      <p>Site: ${escapeHTML(sample.samplingSite)}</p>
+        <p>Type: ${escapeHTML(sample.sampleType)}</p>
 
-      <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
+        <p>Site: ${escapeHTML(sample.samplingSite)}</p>
 
-      <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
+        <p>Registered by: ${escapeHTML(sample.registeredBy)}</p>
 
-      <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
+        <p>GPS: ${sample.latitude}, ${sample.longitude}</p>
 
-      <p>GPS method: Manual</p>
+        <p>GPS accuracy: ${sample.gpsAccuracy} metres</p>
 
-      <p>Status: ${escapeHTML(sample.syncStatus)}</p>
+        <p>GPS method: Manual</p>
 
-      <button type="button"
-        class="print-existing-qr"
-        data-sample-id="${escapeHTML(sample.sampleId)}">
-        Print QR Label
-      </button>
+        <p>Status: ${escapeHTML(sample.syncStatus)}</p>
 
-    </div>
-  `).join("");
+        <button
+          type="button"
+          class="print-existing-qr"
+          data-sample-id="${escapeHTML(sample.sampleId)}"
+        >
+          Print QR Label
+        </button>
+
+      </div>
+
+    `).join("");
 
   container.querySelectorAll(".print-existing-qr")
     .forEach(button => {
+
       button.addEventListener("click", () => {
+
         printSampleQR(button.dataset.sampleId);
       });
     });
 }
+
 
 /* =====================================
    BUILD SAMPLE RECORD LINK
 ===================================== */
 
 function buildSampleLink(sampleId) {
+
   const url = new URL(window.location.href);
 
   url.search = "";
+
   url.hash = "";
 
   url.searchParams.set("id", sampleId);
@@ -1031,19 +1526,23 @@ function buildSampleLink(sampleId) {
   return url.toString();
 }
 
+
 /* =====================================
    QR SAMPLE TRACKING
 ===================================== */
 
 async function loadQRModule() {
-  const container = document.getElementById("qrContent");
+
+  const container =
+    document.getElementById("qrContent");
 
   container.innerHTML = `
+
     <h3>Find Geological Sample</h3>
 
     <p>
-      Enter the Sample ID to retrieve its complete locally
-      saved information and generate its QR code.
+      Enter the Sample ID to retrieve its locally saved
+      information and generate its QR code.
     </p>
 
     <form id="qrSearchForm">
@@ -1069,6 +1568,7 @@ async function loadQRModule() {
 
   document.getElementById("qrSearchForm")
     .addEventListener("submit", async event => {
+
       event.preventDefault();
 
       const sampleId =
@@ -1077,11 +1577,11 @@ async function loadQRModule() {
       await findSampleForQR(sampleId);
     });
 
-  // Automatically search when opened from a scanned QR code.
   const scannedSampleId =
     new URLSearchParams(window.location.search).get("id");
 
   if (scannedSampleId) {
+
     document.getElementById("qrSearchInput").value =
       scannedSampleId;
 
@@ -1089,7 +1589,13 @@ async function loadQRModule() {
   }
 }
 
+
+/* =====================================
+   FIND SAMPLE FOR QR
+===================================== */
+
 async function findSampleForQR(sampleId) {
+
   const message =
     document.getElementById("qrSearchMessage");
 
@@ -1099,136 +1605,234 @@ async function findSampleForQR(sampleId) {
   result.innerHTML = "";
 
   if (!sampleId) {
-    message.textContent = "Please enter a Sample ID.";
+
+    message.textContent =
+      "Please enter a Sample ID.";
+
     return;
   }
 
   try {
-    const sample = await getSampleById(sampleId);
+
+    const sample =
+      await getSampleById(sampleId);
 
     if (!sample) {
+
       message.textContent =
         "Sample not found on this device. This record may need to be synchronised or imported from its original device.";
+
       return;
     }
 
     message.textContent =
       "Sample found successfully.";
 
-    renderSampleQR(sample, "qrSearchResult", true);
+    renderSampleQR(
+      sample,
+      "qrSearchResult",
+      true
+    );
 
   } catch (error) {
+
     console.error(error);
 
     message.textContent =
-      "Unable to search for this sample: " + error.message;
+      "Unable to search for this sample: " +
+      error.message;
   }
 }
+
 
 /* =====================================
    GENERATE QR CODE
 ===================================== */
 
-function renderSampleQR(sample, containerId, showPrintButton) {
-  const container = document.getElementById(containerId);
+function renderSampleQR(
+  sample,
+  containerId,
+  showPrintButton
+) {
+
+  const container =
+    document.getElementById(containerId);
 
   if (!container) return;
 
   container.innerHTML = "";
 
   if (typeof QRCode === "undefined") {
+
     container.innerHTML = `
       <p>
-        QR library is not available. Check that qrcode.min.js
-        is loaded locally.
+        QR library is not available.
+        Check that qrcode.min.js is loaded locally.
       </p>
     `;
+
     return;
   }
 
-  const card = document.createElement("div");
+  const card =
+    document.createElement("div");
 
   card.className = "stat-card";
+
   card.style.marginTop = "18px";
+
   card.style.padding = "20px";
+
   card.style.textAlign = "left";
 
-  const heading = document.createElement("h3");
-  heading.textContent = "Complete Geological Sample Record";
+  const heading =
+    document.createElement("h3");
 
-  const sampleId = document.createElement("h2");
+  heading.textContent =
+    "Complete Geological Sample Record";
+
+  const sampleId =
+    document.createElement("h2");
+
   sampleId.textContent = sample.sampleId;
+
   sampleId.style.color = "#174d38";
 
-  const qrHeading = document.createElement("p");
+  const qrHeading =
+    document.createElement("p");
+
   qrHeading.textContent =
     "Scan this QR code to open the sample record.";
 
-  const qrHolder = document.createElement("div");
+  const qrHolder =
+    document.createElement("div");
+
   qrHolder.style.display = "flex";
+
   qrHolder.style.justifyContent = "center";
+
   qrHolder.style.margin = "18px auto";
 
-  const details = document.createElement("div");
+  const details =
+    document.createElement("div");
+
   details.style.lineHeight = "1.7";
 
   const fields = [
+
     ["Project", sample.project],
+
     ["Sample Type", sample.sampleType],
+
     ["Sampling Site", sample.samplingSite],
+
     ["Registered By", sample.registeredBy],
+
     ["Sampling Method", sample.samplingMethod],
+
     ["Sample Colour", sample.sampleColour],
+
     ["Latitude", sample.latitude],
+
     ["Longitude", sample.longitude],
-    ["GPS Accuracy", sample.gpsAccuracy ? sample.gpsAccuracy + " metres" : ""],
+
+    [
+      "GPS Accuracy",
+      sample.gpsAccuracy
+        ? sample.gpsAccuracy + " metres"
+        : ""
+    ],
+
     ["GPS Method", sample.gpsMethod],
-    ["Sampling Date", sample.capturedAt ? new Date(sample.capturedAt).toLocaleString() : ""],
+
+    [
+      "Sampling Date",
+      sample.capturedAt
+        ? new Date(sample.capturedAt).toLocaleString()
+        : ""
+    ],
+
     ["Geological Description", sample.geologicalDescription],
+
     ["Comments", sample.comments],
+
     ["Synchronisation Status", sample.syncStatus]
   ];
 
   fields.forEach(([label, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      const paragraph = document.createElement("p");
-      const strong = document.createElement("strong");
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      value !== ""
+    ) {
+
+      const paragraph =
+        document.createElement("p");
+
+      const strong =
+        document.createElement("strong");
 
       strong.textContent = label + ": ";
 
       paragraph.appendChild(strong);
-      paragraph.appendChild(document.createTextNode(String(value)));
+
+      paragraph.appendChild(
+        document.createTextNode(String(value))
+      );
 
       details.appendChild(paragraph);
     }
   });
 
-  const linkLabel = document.createElement("p");
-  linkLabel.textContent = "Sample record link:";
+  const linkLabel =
+    document.createElement("p");
+
+  linkLabel.textContent =
+    "Sample record link:";
+
   linkLabel.style.fontWeight = "bold";
 
-  const link = document.createElement("a");
-  link.href = buildSampleLink(sample.sampleId);
+  const link =
+    document.createElement("a");
+
+  link.href =
+    buildSampleLink(sample.sampleId);
+
   link.textContent = link.href;
+
   link.target = "_blank";
+
   link.rel = "noopener noreferrer";
+
   link.style.overflowWrap = "anywhere";
 
   card.appendChild(heading);
+
   card.appendChild(sampleId);
+
   card.appendChild(qrHeading);
+
   card.appendChild(qrHolder);
+
   card.appendChild(details);
+
   card.appendChild(linkLabel);
+
   card.appendChild(link);
 
   if (showPrintButton) {
-    const printButton = document.createElement("button");
+
+    const printButton =
+      document.createElement("button");
 
     printButton.type = "button";
-    printButton.textContent = "Print QR Label";
+
+    printButton.textContent =
+      "Print QR Label";
 
     printButton.addEventListener("click", () => {
+
       printSampleQR(sample.sampleId);
     });
 
@@ -1238,16 +1842,24 @@ function renderSampleQR(sample, containerId, showPrintButton) {
   container.appendChild(card);
 
   try {
+
     new QRCode(qrHolder, {
+
       text: buildSampleLink(sample.sampleId),
+
       width: 260,
+
       height: 260,
+
       colorDark: "#000000",
+
       colorLight: "#ffffff",
+
       correctLevel: QRCode.CorrectLevel.H
     });
 
   } catch (error) {
+
     console.error(error);
 
     qrHolder.innerHTML =
@@ -1255,75 +1867,116 @@ function renderSampleQR(sample, containerId, showPrintButton) {
   }
 }
 
+
 /* =====================================
    PRINT QR LABEL
 ===================================== */
 
 async function printSampleQR(sampleId) {
-  const printWindow = window.open("", "_blank");
+
+  const printWindow =
+    window.open("", "_blank");
 
   if (!printWindow) {
+
     alert("Please allow pop-ups to print QR labels.");
+
     return;
   }
 
   try {
-    const sample = await getSampleById(sampleId);
+
+    const sample =
+      await getSampleById(sampleId);
 
     if (!sample) {
+
       printWindow.close();
+
       alert("Sample not found.");
+
       return;
     }
 
     if (typeof QRCode === "undefined") {
+
       printWindow.close();
+
       alert("The local QR library is not available.");
+
       return;
     }
 
-    const temporaryQR = document.createElement("div");
+    const temporaryQR =
+      document.createElement("div");
 
     new QRCode(temporaryQR, {
+
       text: buildSampleLink(sample.sampleId),
+
       width: 400,
+
       height: 400,
+
       colorDark: "#000000",
+
       colorLight: "#ffffff",
+
       correctLevel: QRCode.CorrectLevel.H
     });
 
-    const canvas = temporaryQR.querySelector("canvas");
-    const image = temporaryQR.querySelector("img");
+    const canvas =
+      temporaryQR.querySelector("canvas");
+
+    const image =
+      temporaryQR.querySelector("img");
 
     let qrImage = "";
 
     if (canvas) {
+
       qrImage = canvas.toDataURL("image/png");
+
     } else if (image) {
+
       qrImage = image.src;
     }
 
     if (!qrImage) {
+
       printWindow.close();
+
       alert("QR image could not be prepared.");
+
       return;
     }
 
-    const safeId = escapeHTML(sample.sampleId);
-    const safeProject = escapeHTML(sample.project);
-    const safeType = escapeHTML(sample.sampleType);
-    const safeSite = escapeHTML(sample.samplingSite);
+    const safeId =
+      escapeHTML(sample.sampleId);
+
+    const safeProject =
+      escapeHTML(sample.project);
+
+    const safeType =
+      escapeHTML(sample.sampleType);
+
+    const safeSite =
+      escapeHTML(sample.samplingSite);
 
     const labelHTML = `
+
       <!DOCTYPE html>
+
       <html>
+
       <head>
+
         <meta charset="UTF-8">
 
         <title>GeoSample QR Label - ${safeId}</title>
 
         <style>
+
           * {
             box-sizing: border-box;
           }
@@ -1379,6 +2032,7 @@ async function printSampleQR(sampleId) {
           }
 
           @media print {
+
             @page {
               margin: 3mm;
             }
@@ -1395,7 +2049,9 @@ async function printSampleQR(sampleId) {
               display: none;
             }
           }
+
         </style>
+
       </head>
 
       <body>
@@ -1406,51 +2062,78 @@ async function printSampleQR(sampleId) {
 
           <div class="sample-id">${safeId}</div>
 
-          <img class="qr" src="${qrImage}" alt="Sample QR Code">
+          <img
+            class="qr"
+            src="${qrImage}"
+            alt="Sample QR Code"
+          >
 
           <div class="details">
+
             <strong>Project:</strong> ${safeProject}<br>
+
             <strong>Sample Type:</strong> ${safeType}<br>
+
             <strong>Sampling Site:</strong> ${safeSite}
+
           </div>
 
           <div class="brand">
+
             Protect and access your sample data easily and anywhere.
+
           </div>
 
-          <button class="print-button" onclick="window.print()">
+          <button
+            class="print-button"
+            onclick="window.print()"
+          >
             Print Label
           </button>
 
         </div>
 
       </body>
+
       </html>
     `;
 
     printWindow.document.open();
+
     printWindow.document.write(labelHTML);
+
     printWindow.document.close();
 
   } catch (error) {
+
     console.error(error);
 
     printWindow.close();
 
-    alert("Unable to prepare QR label: " + error.message);
+    alert(
+      "Unable to prepare QR label: " + error.message
+    );
   }
 }
+
 
 /* =====================================
    HTML SAFETY
 ===================================== */
 
 function escapeHTML(value) {
+
   return String(value ?? "").replace(/[&<>"']/g, character => ({
+
     "&": "&amp;",
+
     "<": "&lt;",
+
     ">": "&gt;",
+
     '"': "&quot;",
+
     "'": "&#039;"
+
   })[character]);
 }
