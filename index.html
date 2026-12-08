@@ -22,8 +22,47 @@
 
 <main id="app">
 
-  <section id="dashboard" class="page active">
+  <!-- GEOLOGIST LOGIN -->
+  <section id="login" class="page active">
+    <h2>Geologist Login</h2>
+    <p>Sign in using your existing GeoSample online account.</p>
+
+    <form id="loginForm">
+      <label for="loginUserID">User ID</label>
+      <input
+        type="text"
+        id="loginUserID"
+        autocomplete="username"
+        required
+        placeholder="Enter your User ID"
+      >
+
+      <label for="loginPassword">Password</label>
+      <input
+        type="password"
+        id="loginPassword"
+        autocomplete="current-password"
+        required
+        placeholder="Enter your password"
+      >
+
+      <button type="submit" id="loginButton">
+        Log In
+      </button>
+
+      <p id="loginMessage" role="alert"></p>
+    </form>
+
+    <p>
+      Only users with the Geologist role can access offline registration.
+    </p>
+  </section>
+
+  <!-- SYSTEM DASHBOARD -->
+  <section id="dashboard" class="page">
     <h2>System Dashboard</h2>
+
+    <p id="loggedInUser"></p>
 
     <div class="statistics">
       <div class="stat-card">
@@ -56,6 +95,10 @@
       <button onclick="showPage('custody')">Sample Custody</button>
       <button onclick="showPage('sync')">Synchronisation</button>
     </div>
+
+    <button type="button" onclick="logoutOfflineUser()">
+      Log Out
+    </button>
 
     <p id="dashboardMessage"></p>
   </section>
