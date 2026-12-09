@@ -6,6 +6,8 @@
 const GEOSAMPLE_API_URL =
   "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
+const GEOSAMPLE_SYNC_BATCH_SIZE = 25;
+
 let offlineAuthToken =
   sessionStorage.getItem("geosampleOfflineToken") || "";
 
@@ -13,6 +15,8 @@ let currentOfflineUser = null;
 
 let offlineDeviceStatus =
   localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
+
+let syncInProgress = false;
 
 
 /* =====================================
@@ -39,6 +43,22 @@ function getOfflineDeviceID() {
 
 
 /* =====================================
+   UNIQUE SYNCHRONISATION KEY
+===================================== */
+
+function createSyncKey() {
+
+  if (window.crypto && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return "GS-SYNC-" +
+    Date.now() + "-" +
+    Math.random().toString(36).slice(2, 15);
+}
+
+
+/* =====================================
    ONLINE API REQUEST
 ===================================== */
 
@@ -51,6 +71,7 @@ async function geosampleApiRequest(action, data = {}) {
   }
 
   const response = await fetch(GEOSAMPLE_API_URL, {
+
     method: "POST",
 
     headers: {
@@ -315,7 +336,6 @@ async function loginOfflineUser(event) {
 
     document.getElementById("loginPassword").value = "";
 
-    // Automatically register this browser/device.
     const deviceResult =
       await registerCurrentOfflineDevice();
 
@@ -502,6 +522,10 @@ function showPage(pageId) {
     loadRegistrationModule();
   }
 
+  if (pageId === "sync") {
+    loadSyncModule();
+  }
+
   if (pageId === "qr") {
 
     loadQRModule().catch(error => {
@@ -662,7 +686,6 @@ async function retrieveOnlineAllocations() {
 
     const deviceID = getOfflineDeviceID();
 
-    // First verify that the device is approved.
     await geosampleApiRequest(
       "verifyDevice",
       {
@@ -735,7 +758,6 @@ async function retrieveOnlineAllocations() {
         continue;
       }
 
-      // Never reset a locally advanced counter.
       let nextNumber = existing
         ? Math.max(
             Number(existing.nextNumber) || startNumber,
@@ -1055,6 +1077,8 @@ async function loadRegistrationAllocations() {
 
   const select =
     document.getElementById("registrationAllocation");
+
+  if (!select) return;
 
   const allocations =
     await getAllRecords("allocations");
@@ -1451,6 +1475,8 @@ async function loadRegisteredSamples() {
 
   const container =
     document.getElementById("registeredSampleList");
+
+  if (!container) return;
 
   const samples =
     await getAllRecords("samples");
@@ -2113,6 +2139,692 @@ async function printSampleQR(sampleId) {
     alert(
       "Unable to prepare QR label: " + error.message
     );
+  }
+}
+
+
+/* =====================================
+   SYNCHRONISATION MODULE
+===================================== */
+
+async function loadSyncModule() {
+
+  const container =
+    document.getElementById("syncContent");
+
+  if (!container) return;
+
+  container.innerHTML = `
+
+    <h3>Offline Sample Synchronisation</h3>
+
+    <p>
+      Upload locally saved geological samples to the main
+      GeoSample online system when an internet connection
+      is available.
+    </p>
+
+    <div class="statistics">
+
+      <div class="stat-card">
+        <span>Total Saved</span>
+        <strong id="syncTotal">0</strong>
+      </div>
+
+      <div class="stat-card">
+        <span>Pending</span>
+        <strong id="syncPending">0</strong>
+      </div>
+
+      <div class="stat-card">
+        <span>Synchronised</span>
+        <strong id="syncCompleted">0</strong>
+      </div>
+
+      <div class="stat-card">
+        <span>Needs Attention</span>
+        <strong id="syncFailed">0</strong>
+      </div>
+
+    </div>
+
+    <p id="syncConnectionMessage"></p>
+
+    <button
+      type="button"
+      id="startSyncButton"
+    >
+      Synchronise Pending Samples
+    </button>
+
+    <button
+      type="button"
+      id="refreshSyncButton"
+    >
+      Refresh
+    </button>
+
+    <p id="syncMessage" role="status"></p>
+
+    <hr>
+
+    <h3>Sample Synchronisation Records</h3>
+
+    <div id="syncSampleList"></div>
+
+  `;
+
+  document.getElementById("startSyncButton")
+    .addEventListener(
+      "click",
+      synchronisePendingSamples
+    );
+
+  document.getElementById("refreshSyncButton")
+    .addEventListener(
+      "click",
+      refreshSyncDisplay
+    );
+
+  await refreshSyncDisplay();
+}
+
+
+/* =====================================
+   REFRESH SYNCHRONISATION DISPLAY
+===================================== */
+
+async function refreshSyncDisplay() {
+
+  const samples =
+    await getAllRecords("samples");
+
+  const total =
+    samples.length;
+
+  const pending =
+    samples.filter(
+      item => item.syncStatus !== "SYNCED"
+    );
+
+  const completed =
+    samples.filter(
+      item => item.syncStatus === "SYNCED"
+    );
+
+  const failed =
+    samples.filter(
+      item =>
+        item.syncStatus !== "SYNCED" &&
+        Boolean(item.lastSyncError)
+    );
+
+  const totalElement =
+    document.getElementById("syncTotal");
+
+  const pendingElement =
+    document.getElementById("syncPending");
+
+  const completedElement =
+    document.getElementById("syncCompleted");
+
+  const failedElement =
+    document.getElementById("syncFailed");
+
+  if (totalElement) totalElement.textContent = total;
+
+  if (pendingElement) pendingElement.textContent = pending.length;
+
+  if (completedElement) completedElement.textContent = completed.length;
+
+  if (failedElement) failedElement.textContent = failed.length;
+
+  const connectionMessage =
+    document.getElementById("syncConnectionMessage");
+
+  if (connectionMessage) {
+
+    connectionMessage.textContent = navigator.onLine
+      ? "Internet connection available. You can synchronise your records."
+      : "You are offline. Your records remain safely stored on this device.";
+  }
+
+  const container =
+    document.getElementById("syncSampleList");
+
+  if (!container) return;
+
+  if (!samples.length) {
+
+    container.innerHTML =
+      "<p>No locally saved samples are available.</p>";
+
+    return;
+  }
+
+  container.innerHTML =
+    samples.slice().reverse().map(sample => {
+
+      const isSynced =
+        sample.syncStatus === "SYNCED";
+
+      const statusText =
+        isSynced
+          ? "SYNCHRONISED"
+          : sample.lastSyncError
+            ? "PENDING - ATTENTION REQUIRED"
+            : "PENDING";
+
+      return `
+
+        <div class="stat-card" style="margin-bottom:12px;">
+
+          <strong>${escapeHTML(sample.sampleId)}</strong>
+
+          <p>Project: ${escapeHTML(sample.project)}</p>
+
+          <p>Sampling Site: ${escapeHTML(sample.samplingSite)}</p>
+
+          <p>Status: ${statusText}</p>
+
+          <p>Attempts: ${Number(sample.syncAttempts || 0)}</p>
+
+          ${
+            sample.syncedAt
+              ? `<p>Uploaded: ${escapeHTML(new Date(sample.syncedAt).toLocaleString())}</p>`
+              : ""
+          }
+
+          ${
+            sample.lastSyncError
+              ? `<p style="color:#a33;">Message: ${escapeHTML(sample.lastSyncError)}</p>`
+              : ""
+          }
+
+        </div>
+
+      `;
+
+    }).join("");
+
+  const syncButton =
+    document.getElementById("startSyncButton");
+
+  if (syncButton) {
+
+    syncButton.disabled =
+      syncInProgress ||
+      !navigator.onLine ||
+      pending.length === 0;
+
+    syncButton.textContent =
+      syncInProgress
+        ? "Synchronisation in progress..."
+        : pending.length === 0
+          ? "All Samples Synchronised"
+          : "Synchronise Pending Samples";
+  }
+
+  await refreshDashboard();
+}
+
+
+/* =====================================
+   PREPARE SAMPLE FOR ONLINE UPLOAD
+===================================== */
+
+function prepareSampleForSync(sample) {
+
+  return {
+
+    syncKey: sample.syncKey,
+
+    sampleID: sample.sampleId,
+
+    sampleType: sample.sampleType,
+
+    site: sample.samplingSite,
+
+    gpsLatitude: sample.latitude,
+
+    gpsLongitude: sample.longitude,
+
+    gpsAccuracy: sample.gpsAccuracy,
+
+    capturedAt: sample.capturedAt,
+
+    samplingMethod: sample.samplingMethod || "",
+
+    sampleColor: sample.sampleColour || "",
+
+    description: sample.geologicalDescription || "",
+
+    // The current offline form has no separate
+    // Leading Exploration Geologist field.
+    // Use the existing Registered By value.
+    leadingGeologist: sample.registeredBy || "",
+
+    comments: sample.comments || ""
+
+  };
+}
+
+
+/* =====================================
+   READ SERVER SAMPLE RESULTS
+===================================== */
+
+function getServerSampleResults(result) {
+
+  if (Array.isArray(result)) {
+    return result;
+  }
+
+  if (result && Array.isArray(result.results)) {
+    return result.results;
+  }
+
+  if (result && Array.isArray(result.sampleResults)) {
+    return result.sampleResults;
+  }
+
+  if (result && Array.isArray(result.records)) {
+    return result.records;
+  }
+
+  return [];
+}
+
+
+/* =====================================
+   INTERPRET SERVER CONFIRMATION
+===================================== */
+
+function isServerSampleConfirmed(serverResult) {
+
+  if (!serverResult) return false;
+
+  const status = String(
+    serverResult.status ||
+    serverResult.result ||
+    ""
+  ).toLowerCase().replace(/[\s-]+/g, "_");
+
+  return (
+    status === "synced" ||
+    status === "already_synced" ||
+    status === "success"
+  );
+}
+
+
+/* =====================================
+   SYNCHRONISE PENDING SAMPLES
+===================================== */
+
+async function synchronisePendingSamples() {
+
+  if (syncInProgress) return;
+
+  const message =
+    document.getElementById("syncMessage");
+
+  const button =
+    document.getElementById("startSyncButton");
+
+  if (!offlineAuthToken || !currentOfflineUser) {
+
+    message.textContent =
+      "Please log in again using your online GeoSample account.";
+
+    return;
+  }
+
+  if (!navigator.onLine) {
+
+    message.textContent =
+      "You are offline. Connect to the internet before synchronising.";
+
+    return;
+  }
+
+  syncInProgress = true;
+
+  if (button) {
+
+    button.disabled = true;
+
+    button.textContent = "Synchronisation in progress...";
+  }
+
+  message.textContent =
+    "Preparing pending samples...";
+
+  let totalConfirmed = 0;
+
+  let totalFailed = 0;
+
+  try {
+
+    const deviceID =
+      getOfflineDeviceID();
+
+    const allSamples =
+      await getAllRecords("samples");
+
+    const pendingSamples =
+      allSamples.filter(
+        sample => sample.syncStatus !== "SYNCED"
+      );
+
+    if (!pendingSamples.length) {
+
+      message.textContent =
+        "There are no pending samples to synchronise.";
+
+      return;
+    }
+
+    // Create and permanently save a syncKey for
+    // every sample before attempting to upload it.
+    const preparedSamples = [];
+
+    for (const originalSample of pendingSamples) {
+
+      const sample = {
+        ...originalSample
+      };
+
+      if (!sample.syncKey) {
+        sample.syncKey = createSyncKey();
+      }
+
+      if (!sample.allocationId) {
+
+        sample.lastSyncError =
+          "Missing Offline Allocation ID. This sample cannot be uploaded.";
+
+        await saveRecord("samples", sample);
+
+        totalFailed++;
+
+        continue;
+      }
+
+      if (
+        !Number.isFinite(Number(sample.latitude)) ||
+        !Number.isFinite(Number(sample.longitude)) ||
+        !Number.isFinite(Number(sample.gpsAccuracy))
+      ) {
+
+        sample.lastSyncError =
+          "Invalid GPS information. Check the saved sample.";
+
+        await saveRecord("samples", sample);
+
+        totalFailed++;
+
+        continue;
+      }
+
+      if (
+        !sample.sampleId ||
+        !sample.sampleType ||
+        !sample.samplingSite ||
+        !sample.capturedAt
+      ) {
+
+        sample.lastSyncError =
+          "Required sample information is missing.";
+
+        await saveRecord("samples", sample);
+
+        totalFailed++;
+
+        continue;
+      }
+
+      // Persist the key before any network request.
+      await saveRecord("samples", sample);
+
+      preparedSamples.push(sample);
+    }
+
+    if (!preparedSamples.length) {
+
+      message.textContent =
+        "No valid pending samples were available for upload. Please check the sample records.";
+
+      return;
+    }
+
+    // Group samples by their original online allocation.
+    const allocationGroups = new Map();
+
+    for (const sample of preparedSamples) {
+
+      if (!allocationGroups.has(sample.allocationId)) {
+        allocationGroups.set(sample.allocationId, []);
+      }
+
+      allocationGroups.get(sample.allocationId).push(sample);
+    }
+
+    let processed = 0;
+
+    const totalToProcess =
+      preparedSamples.length;
+
+    for (const [allocationID, allocationSamples] of allocationGroups) {
+
+      // Retrieve the local allocation.
+      const allocation =
+        await getRecord("allocations", allocationID);
+
+      if (!allocation) {
+
+        for (const sample of allocationSamples) {
+
+          sample.lastSyncError =
+            "The original allocation was not found on this device.";
+
+          await saveRecord("samples", sample);
+
+          totalFailed++;
+        }
+
+        continue;
+      }
+
+      if (
+        allocation.deviceID &&
+        allocation.deviceID !== deviceID
+      ) {
+
+        for (const sample of allocationSamples) {
+
+          sample.lastSyncError =
+            "This allocation belongs to a different device.";
+
+          await saveRecord("samples", sample);
+
+          totalFailed++;
+        }
+
+        continue;
+      }
+
+      // Split each allocation into batches of no more than 25.
+      for (
+        let start = 0;
+        start < allocationSamples.length;
+        start += GEOSAMPLE_SYNC_BATCH_SIZE
+      ) {
+
+        const batchSamples =
+          allocationSamples.slice(
+            start,
+            start + GEOSAMPLE_SYNC_BATCH_SIZE
+          );
+
+        const preparedBatch = [];
+
+        for (const sample of batchSamples) {
+
+          sample.syncAttempts =
+            Number(sample.syncAttempts || 0) + 1;
+
+          sample.lastSyncAttempt =
+            new Date().toISOString();
+
+          sample.lastSyncError = "";
+
+          await saveRecord("samples", sample);
+
+          preparedBatch.push(
+            prepareSampleForSync(sample)
+          );
+        }
+
+        message.textContent =
+          `Uploading ${processed + batchSamples.length} of ${totalToProcess} samples...`;
+
+        try {
+
+          const response =
+            await geosampleApiRequest(
+              "syncSamples",
+              {
+                token: offlineAuthToken,
+
+                batch: {
+
+                  allocationID,
+
+                  deviceID,
+
+                  samples: preparedBatch
+
+                }
+              }
+            );
+
+          const serverResults =
+            getServerSampleResults(response);
+
+          if (!serverResults.length) {
+
+            throw new Error(
+              "The online system did not return individual sample confirmations. Local records have not been marked as synchronised."
+            );
+          }
+
+          for (const sample of batchSamples) {
+
+            const serverResult =
+              serverResults.find(item =>
+
+                String(
+                  item.syncKey || ""
+                ) === String(sample.syncKey) ||
+
+                String(
+                  item.sampleID || item.sampleId || ""
+                ) === String(sample.sampleId)
+              );
+
+            if (
+              serverResult &&
+              isServerSampleConfirmed(serverResult)
+            ) {
+
+              sample.syncStatus = "SYNCED";
+
+              sample.syncedAt =
+                response.serverConfirmedAt ||
+                new Date().toISOString();
+
+              sample.lastSyncError = "";
+
+              sample.syncResult =
+                String(
+                  serverResult.status ||
+                  serverResult.result ||
+                  "synced"
+                );
+
+              totalConfirmed++;
+
+            } else {
+
+              sample.syncStatus = "PENDING";
+
+              sample.lastSyncError =
+                serverResult
+                  ? String(
+                      serverResult.message ||
+                      serverResult.error ||
+                      serverResult.status ||
+                      "The server did not confirm this sample."
+                    )
+                  : "No individual confirmation was returned for this sample.";
+
+              totalFailed++;
+            }
+
+            await saveRecord("samples", sample);
+          }
+
+        } catch (batchError) {
+
+          console.error(
+            "Sample batch synchronisation error:",
+            batchError
+          );
+
+          for (const sample of batchSamples) {
+
+            sample.syncStatus = "PENDING";
+
+            sample.lastSyncError =
+              batchError.message ||
+              "Unable to synchronise this sample.";
+
+            await saveRecord("samples", sample);
+
+            totalFailed++;
+          }
+        }
+
+        processed += batchSamples.length;
+
+        await refreshSyncDisplay();
+      }
+    }
+
+    message.textContent =
+      `Synchronisation finished. Confirmed online: ${totalConfirmed}. Still pending or requiring attention: ${totalFailed}.`;
+
+    await refreshSyncDisplay();
+
+    await loadRegisteredSamples();
+
+  } catch (error) {
+
+    console.error(
+      "Synchronisation error:",
+      error
+    );
+
+    message.textContent =
+      "Synchronisation could not be completed: " +
+      error.message;
+
+  } finally {
+
+    syncInProgress = false;
+
+    await refreshSyncDisplay();
   }
 }
 
