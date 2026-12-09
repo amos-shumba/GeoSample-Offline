@@ -1,4 +1,3 @@
-
 /* =====================================
    GEOSAMPLE ONLINE CONNECTION
 ===================================== */
@@ -1442,6 +1441,9 @@ async function saveOfflineSample(event) {
 
     document.getElementById("sampleForm").reset();
 
+    document.getElementById("registeredBy").value =
+      currentOfflineUser.displayName;
+
     document.getElementById("generatedSampleId").value = "";
 
     await loadRegistrationAllocations();
@@ -1450,23 +1452,14 @@ async function saveOfflineSample(event) {
 
     await refreshDashboard();
 
-    renderSampleQR(
-      sample,
-      "latestSampleQR",
-      true
-    );
-
   } catch (error) {
 
-    console.error(error);
+    console.error("Offline sample saving error:", error);
 
     message.textContent =
-      error.message ||
-      "Unable to save sample. Please check the details and try again.";
+      error.message || "Unable to save the sample.";
   }
 }
-
-
 /* =====================================
    DISPLAY REGISTERED SAMPLES
 ===================================== */
@@ -2399,8 +2392,6 @@ function prepareSampleForSync(sample) {
 
     description: sample.geologicalDescription || "",
 
-    // The current offline form has no separate
-    // Leading Exploration Geologist field.
     // Use the existing Registered By value.
     leadingGeologist: sample.registeredBy || "",
 
