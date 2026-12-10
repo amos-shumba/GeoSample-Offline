@@ -1,7 +1,6 @@
 /* =====================================
    GEOSAMPLE ONLINE CONNECTION
 ===================================== */
-alert("GeoSample app.js is loading");
 const GEOSAMPLE_API_URL =
   "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
