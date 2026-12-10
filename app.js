@@ -139,16 +139,30 @@ async function registerCurrentOfflineDevice() {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
+  // Attach login handler immediately
+  const loginForm = document.getElementById("loginForm");
+
+  if (loginForm) {
+    loginForm.addEventListener("submit", loginOfflineUser);
+  }
+
+  // Register service worker immediately
+  registerServiceWorker();
+
+  // Update connection status without waiting for IndexedDB
+  updateConnectionStatus();
+
   try {
 
+    // Open local database
     await openDatabase();
 
-    updateConnectionStatus();
-
+    // Refresh dashboard information
     await refreshDashboard();
 
-    const sampleId =
-      new URLSearchParams(window.location.search).get("id");
+    const sampleId = new URLSearchParams(
+      window.location.search
+    ).get("id");
 
     if (sampleId) {
 
@@ -156,8 +170,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     } else {
 
-      const savedUser =
-        sessionStorage.getItem("geosampleOfflineUser");
+      const savedUser = sessionStorage.getItem(
+        "geosampleOfflineUser"
+      );
 
       if (offlineAuthToken && savedUser) {
 
@@ -185,52 +200,67 @@ document.addEventListener("DOMContentLoaded", async () => {
                 error
               );
 
-              const message =
-                document.getElementById("dashboardMessage");
+              updateDeviceStatusMessage({
+                status: "ERROR",
+                message: error.message
+              });
 
-              if (message) {
-                message.textContent =
-                  "Unable to verify this device online. " +
-                  error.message;
-              }
             }
+
           }
 
         } catch (error) {
 
-          clearOfflineLogin();
+          console.error(
+            "Saved login error:",
+            error
+          );
 
+          clearOfflineLogin();
           showPage("login");
+
         }
 
       } else {
 
         showPage("login");
+
       }
+
     }
-
-    const loginForm =
-      document.getElementById("loginForm");
-
-    if (loginForm) {
-      loginForm.addEventListener(
-        "submit",
-        loginOfflineUser
-      );
-    }
-
-    registerServiceWorker();
 
   } catch (error) {
 
-    console.error(error);
-
-    alert(
-      "Unable to initialise GeoSample database."
+    console.error(
+      "GeoSample startup error:",
+      error
     );
+
+    const status = document.getElementById(
+      "connectionStatus"
+    );
+
+    if (status) {
+      status.textContent = navigator.onLine
+        ? "ONLINE - Local database unavailable"
+        : "OFFLINE - Local database unavailable";
+    }
+
+    const message = document.getElementById(
+      "loginMessage"
+    );
+
+    if (message) {
+      message.textContent =
+        "Local database could not be opened. Please check your connection and try again.";
+    }
+
   }
+
 });
 
+
+   
 
 /* =====================================
    DEVICE STATUS MESSAGE
