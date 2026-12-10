@@ -168,6 +168,8 @@ async function registerCurrentOfflineDevice() {
 ===================================== */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  document.getElementById("connectionStatus").textContent =
+  "STARTUP EVENT RUNNING";
 alert("GeoSample startup event is running");
 
   // Register service worker immediately
