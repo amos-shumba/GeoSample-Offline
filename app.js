@@ -283,8 +283,8 @@ function updateDeviceStatusMessage(result) {
 /* =====================================
    ONLINE GEOSAMPLE LOGIN
 ===================================== */
-async function loginOfflineUser(event) {
 
+async function loginOfflineUser(event) {
   event.preventDefault();
 
   const message = document.getElementById("loginMessage");
@@ -298,11 +298,14 @@ async function loginOfflineUser(event) {
   button.textContent = "Signing in...";
 
   try {
+    message.textContent = "Connecting to the online system...";
 
     const result = await geosampleApiRequest("login", {
       userID,
       password
     });
+
+    message.textContent = "Online authentication successful. Checking device...";
 
     if (!result || result.role !== "Geologist") {
       throw new Error("Only Geologists can access offline registration.");
@@ -328,6 +331,8 @@ async function loginOfflineUser(event) {
       JSON.stringify(currentOfflineUser)
     );
 
+    message.textContent = "Registering this phone...";
+
     const deviceResult = await registerCurrentOfflineDevice();
 
     document.getElementById("loginPassword").value = "";
@@ -336,12 +341,12 @@ async function loginOfflineUser(event) {
     updateLoggedInUser();
     updateDeviceStatusMessage(deviceResult);
 
+    message.textContent = "";
+
   } catch (error) {
-
-    message.textContent = error.message || "Login failed. Please try again.";
-
+    message.textContent =
+      "Login process stopped: " + (error.message || "Unknown error");
   } finally {
-
     button.disabled = false;
     button.textContent = "Log In";
   }
