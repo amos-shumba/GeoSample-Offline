@@ -167,23 +167,26 @@ async function registerCurrentOfflineDevice() {
    APPLICATION STARTUP
 ===================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
-  document.getElementById("connectionStatus").textContent =
-  "STARTUP EVENT RUNNING";
-alert("GeoSample startup event is running");
+/* =====================================
+   APPLICATION STARTUP
+===================================== */
 
-  // Register service worker immediately
-  registerServiceWorker();
+async function startGeoSampleApp() {
 
-  // Update connection status without waiting for IndexedDB
+  console.log("GeoSample application startup started.");
+
+  // Update connection status immediately
   updateConnectionStatus();
+
+  // Register service worker
+  registerServiceWorker();
 
   try {
 
-    // Open local database
+    // Open existing local database
     await openDatabase();
 
-    // Refresh dashboard information
+    // Refresh dashboard
     await refreshDashboard();
 
     const sampleId = new URLSearchParams(
@@ -193,74 +196,68 @@ alert("GeoSample startup event is running");
     if (sampleId) {
 
       showPage("qr");
+      return;
 
-    } else {
+    }
 
-      const savedUser = sessionStorage.getItem(
-        "geosampleOfflineUser"
-      );
+    const savedUser = sessionStorage.getItem(
+      "geosampleOfflineUser"
+    );
 
-      if (offlineAuthToken && savedUser) {
+    if (offlineAuthToken && savedUser) {
 
-        try {
+      try {
 
-          currentOfflineUser = JSON.parse(savedUser);
+        currentOfflineUser = JSON.parse(savedUser);
 
-          showPage("dashboard");
+        showPage("dashboard");
 
-          updateLoggedInUser();
+        updateLoggedInUser();
 
-          if (navigator.onLine) {
+        if (navigator.onLine) {
 
-            try {
+          try {
 
-              const deviceResult =
-                await registerCurrentOfflineDevice();
+            const deviceResult =
+              await registerCurrentOfflineDevice();
 
-              updateDeviceStatusMessage(deviceResult);
+            updateDeviceStatusMessage(deviceResult);
 
-            } catch (error) {
+          } catch (error) {
 
-              console.error(
-                "Device verification error:",
-                error
-              );
+            console.error(
+              "Device verification error:",
+              error
+            );
 
-              updateDeviceStatusMessage({
-                status: "ERROR",
-                message: error.message
-              });
-
-            }
+            updateDeviceStatusMessage({
+              status: "ERROR",
+              message: error.message
+            });
 
           }
 
-        } catch (error) {
-
-          console.error(
-            "Saved login error:",
-            error
-          );
-
-          clearOfflineLogin();
-          showPage("login");
-
         }
 
-      } else {
+      } catch (error) {
+
+        console.error("Saved login error:", error);
+
+        clearOfflineLogin();
 
         showPage("login");
 
       }
 
+    } else {
+
+      showPage("login");
+
     }
 
   } catch (error) {
 
-    console.error(
-      "GeoSample startup error:",
-      error
-    );
+    console.error("GeoSample startup error:", error);
 
     const status = document.getElementById(
       "connectionStatus"
@@ -283,10 +280,11 @@ alert("GeoSample startup event is running");
 
   }
 
-});
+}
 
+// Start application immediately
+startGeoSampleApp();
 
-   
 
 /* =====================================
    DEVICE STATUS MESSAGE
