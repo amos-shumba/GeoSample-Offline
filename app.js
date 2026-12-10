@@ -8,7 +8,7 @@ const GEOSAMPLE_SYNC_BATCH_SIZE = 25;
 
 var offlineAuthToken =
   sessionStorage.getItem("geosampleOfflineToken") || "";
-let currentOfflineUser = null;
+var currentOfflineUser = null;
 
 let offlineDeviceStatus =
   localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
