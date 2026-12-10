@@ -346,14 +346,7 @@ async function loginOfflineUser(event) {
     button.textContent = "Log In";
   }
 }
-const loginForm = document.getElementById("loginForm");
 
-if (loginForm) {
-  loginForm.addEventListener("submit", loginOfflineUser);
-  console.log("GeoSample login handler attached");
-}
-
-    
 /* =====================================
    LOGGED-IN USER
 ===================================== */
