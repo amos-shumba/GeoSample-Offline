@@ -64,39 +64,69 @@ async function geosampleApiRequest(action, data = {}) {
 
   if (!navigator.onLine) {
     throw new Error(
-      "An internet connection is required for this operation."
+      "No internet connection. Please connect and try again."
     );
   }
 
-  const response = await fetch(GEOSAMPLE_API_URL, {
+  const controller = new AbortController();
 
-    method: "POST",
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 20000);
 
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
+  try {
 
-    body: JSON.stringify({
-      action,
-      ...data
-    })
-  });
+    const response = await fetch(GEOSAMPLE_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        action,
+        ...data
+      }),
+      signal: controller.signal
+    });
 
-  if (!response.ok) {
-    throw new Error(
-      "Unable to contact the GeoSample online system."
-    );
+    if (!response.ok) {
+      throw new Error(
+        "The GeoSample online system returned an error. HTTP status: " +
+        response.status
+      );
+    }
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error(
+        "The online system returned an invalid response."
+      );
+    }
+
+    if (!result || !result.success) {
+      throw new Error(
+        result?.message ||
+        "The online system rejected the request."
+      );
+    }
+
+    return result.data;
+
+  } catch (error) {
+
+    if (error.name === "AbortError") {
+      throw new Error(
+        "Connection timed out after 20 seconds. Please check the phone's internet connection."
+      );
+    }
+
+    throw error;
+
+  } finally {
+    clearTimeout(timeout);
   }
-
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(
-      result.message || "The online system rejected the request."
-    );
-  }
-
-  return result.data;
 }
 
 
