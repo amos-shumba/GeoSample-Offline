@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "geosample-identity-v7";
+const CACHE_NAME = "geosample-identity-v8";
 
 const APP_FILES = [
   "./",
