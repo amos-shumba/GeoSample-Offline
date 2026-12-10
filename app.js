@@ -141,9 +141,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Attach login handler immediately
   const loginForm = document.getElementById("loginForm");
 
-  if (loginForm) {
-    loginForm.addEventListener("submit", loginOfflineUser);
-  }
+if (loginForm) {
+  loginForm.addEventListener("submit", loginOfflineUser);
+  console.log("GeoSample login handler attached");
+} else {
+  console.error("GeoSample login form not found");
+}
 
   // Register service worker immediately
   registerServiceWorker();
