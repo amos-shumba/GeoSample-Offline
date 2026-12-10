@@ -1,3 +1,5 @@
+document.getElementById("connectionStatus").textContent =
+  "APP.JS IS EXECUTING";
 /* =====================================
    GEOSAMPLE ONLINE CONNECTION
 ===================================== */
