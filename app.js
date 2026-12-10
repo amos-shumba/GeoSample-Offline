@@ -6,49 +6,23 @@
 /* =====================================
    SAFE SESSION STORAGE
 ===================================== */
+/* =====================================
+   SAFE SESSION STORAGE
+===================================== */
 
 const geoSampleSessionFallback = Object.create(null);
 
 function getGeoSampleSessionItem(key) {
-  try {
-    return window.sessionStorage.getItem(key);
-  } catch (error) {
-    return geoSampleSessionFallback[key] ?? null;
-  }
+  return geoSampleSessionFallback[key] ?? null;
 }
 
 function setGeoSampleSessionItem(key, value) {
-  try {
-    window.sessionStorage.setItem(key, value);
-  } catch (error) {
-    geoSampleSessionFallback[key] = String(value);
-  }
+  geoSampleSessionFallback[key] = String(value);
 }
 
 function removeGeoSampleSessionItem(key) {
-  try {
-    window.sessionStorage.removeItem(key);
-  } catch (error) {
-    delete geoSampleSessionFallback[key];
-  }
+  delete geoSampleSessionFallback[key];
 }
-
-const GEOSAMPLE_API_URL =
-  "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
-
-const GEOSAMPLE_SYNC_BATCH_SIZE = 25;
-
-var offlineAuthToken =
-  getGeoSampleSessionItem("geosampleOfflineToken") || "";
-
-var currentOfflineUser = null;
-
-let offlineDeviceStatus =
-  localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
-
-let syncInProgress = false;
-
-
 /* =====================================
    DEVICE IDENTIFICATION
 ===================================== */
