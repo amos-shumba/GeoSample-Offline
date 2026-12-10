@@ -138,15 +138,6 @@ async function registerCurrentOfflineDevice() {
 
 document.addEventListener("DOMContentLoaded", async () => {
 alert("GeoSample startup event is running");
-  // Attach login handler immediately
-  const loginForm = document.getElementById("loginForm");
-
-if (loginForm) {
-  loginForm.addEventListener("submit", loginOfflineUser);
-  console.log("GeoSample login handler attached");
-} else {
-  console.error("GeoSample login form not found");
-}
 
   // Register service worker immediately
   registerServiceWorker();
@@ -292,104 +283,77 @@ function updateDeviceStatusMessage(result) {
 /* =====================================
    ONLINE GEOSAMPLE LOGIN
 ===================================== */
-
 async function loginOfflineUser(event) {
 
   event.preventDefault();
 
-  const message =
-    document.getElementById("loginMessage");
+  const message = document.getElementById("loginMessage");
+  const button = document.getElementById("loginButton");
 
-  const button =
-    document.getElementById("loginButton");
-
-  const userID =
-    document.getElementById("loginUserID").value.trim();
-
-  const password =
-    document.getElementById("loginPassword").value;
+  const userID = document.getElementById("loginUserID").value.trim();
+  const password = document.getElementById("loginPassword").value;
 
   message.textContent = "";
-
   button.disabled = true;
-
   button.textContent = "Signing in...";
 
   try {
 
-    const result = await geosampleApiRequest(
-      "login",
-      {
-        userID,
-        password
-      }
-    );
+    const result = await geosampleApiRequest("login", {
+      userID,
+      password
+    });
 
     if (!result || result.role !== "Geologist") {
-
-      throw new Error(
-        "Only Geologists can access offline registration."
-      );
+      throw new Error("Only Geologists can access offline registration.");
     }
 
     if (!result.token) {
-
-      throw new Error(
-        "The online system did not return a login session."
-      );
+      throw new Error("The online system did not return a login session.");
     }
 
     offlineAuthToken = result.token;
 
     currentOfflineUser = {
-
       userID: result.userID,
-
       firstName: result.firstName || "",
-
       surname: result.surname || "",
-
       role: result.role,
-
-      displayName:
-        `${result.firstName || ""} ${result.surname || ""}`.trim()
+      displayName: `${result.firstName || ""} ${result.surname || ""}`.trim()
     };
 
-    sessionStorage.setItem(
-      "geosampleOfflineToken",
-      offlineAuthToken
-    );
-
+    sessionStorage.setItem("geosampleOfflineToken", offlineAuthToken);
     sessionStorage.setItem(
       "geosampleOfflineUser",
       JSON.stringify(currentOfflineUser)
     );
 
+    const deviceResult = await registerCurrentOfflineDevice();
+
     document.getElementById("loginPassword").value = "";
 
-    const deviceResult =
-      await registerCurrentOfflineDevice();
-
     showPage("dashboard");
-
     updateLoggedInUser();
-
     updateDeviceStatusMessage(deviceResult);
 
   } catch (error) {
 
-    message.textContent =
-      error.message || "Login failed. Please try again.";
+    message.textContent = error.message || "Login failed. Please try again.";
 
   } finally {
 
     button.disabled = false;
-
     button.textContent = "Log In";
   }
 }
+const loginForm = document.getElementById("loginForm");
 
+if (loginForm) {
+  loginForm.addEventListener("submit", loginOfflineUser);
+  console.log("GeoSample login handler attached");
+}
 
+    
 /* =====================================
    LOGGED-IN USER
 ===================================== */
