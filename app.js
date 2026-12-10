@@ -1272,9 +1272,7 @@ async function saveOfflineSample(event) {
     }
 
     const latitude = Number(latitudeText);
-
     const longitude = Number(longitudeText);
-
     const accuracy = Number(accuracyText);
 
     if (
@@ -1326,19 +1324,22 @@ async function saveOfflineSample(event) {
     const samplingSite =
       document.getElementById("samplingSite").value.trim();
 
-    const registeredBy =
+    // Use the full name of the Geologist logged in offline.
+    const geologistName =
       currentOfflineUser
         ? currentOfflineUser.displayName
-        : document.getElementById("registeredBy").value.trim();
+        : "";
+
+    const registeredBy = geologistName;
 
     if (
       !sampleType ||
       !samplingSite ||
-      !registeredBy
+      !geologistName
     ) {
 
       message.textContent =
-        "Complete all required sample details.";
+        "Complete all required sample details. Please log in again if your Geologist name is missing.";
 
       return;
     }
@@ -1356,6 +1357,9 @@ async function saveOfflineSample(event) {
       samplingSite,
 
       registeredBy,
+
+      // Explicitly save the leading Geologist's full name.
+      leadingGeologist: geologistName,
 
       samplingMethod:
         document.getElementById("samplingMethod").value.trim(),
@@ -1477,7 +1481,7 @@ async function saveOfflineSample(event) {
     document.getElementById("sampleForm").reset();
 
     document.getElementById("registeredBy").value =
-      currentOfflineUser.displayName;
+      geologistName;
 
     document.getElementById("generatedSampleId").value = "";
 
