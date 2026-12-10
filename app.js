@@ -63,21 +63,22 @@ function createSyncKey() {
 async function geosampleApiRequest(action, data = {}) {
 
   if (!navigator.onLine) {
-    throw new Error(
-      "No internet connection. Please connect and try again."
-    );
+    throw new Error("No internet connection. Please connect and try again.");
   }
 
   const controller = new AbortController();
 
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 20000);
+  }, 30000);
 
   try {
 
+    console.log("GeoSample API request:", action);
+
     const response = await fetch(GEOSAMPLE_API_URL, {
       method: "POST",
+      redirect: "follow",
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
       },
@@ -88,27 +89,31 @@ async function geosampleApiRequest(action, data = {}) {
       signal: controller.signal
     });
 
-    if (!response.ok) {
-      throw new Error(
-        "The GeoSample online system returned an error. HTTP status: " +
-        response.status
-      );
-    }
+    console.log("GeoSample API HTTP status:", response.status);
+    console.log("GeoSample API response URL:", response.url);
+
+    const responseText = await response.text();
+
+    console.log("GeoSample API raw response:", responseText);
 
     let result;
 
     try {
-      result = await response.json();
+      result = JSON.parse(responseText);
     } catch (error) {
       throw new Error(
-        "The online system returned an invalid response."
+        "The online system did not return valid JSON. Response: " +
+        responseText.substring(0, 300)
       );
+    }
+
+    if (!response.ok) {
+      throw new Error("HTTP error: " + response.status);
     }
 
     if (!result || !result.success) {
       throw new Error(
-        result?.message ||
-        "The online system rejected the request."
+        result?.message || "The online system rejected the request."
       );
     }
 
@@ -118,9 +123,11 @@ async function geosampleApiRequest(action, data = {}) {
 
     if (error.name === "AbortError") {
       throw new Error(
-        "Connection timed out after 20 seconds. Please check the phone's internet connection."
+        "The GeoSample API request timed out after 30 seconds."
       );
     }
+
+    console.error("GeoSample API error:", error);
 
     throw error;
 
