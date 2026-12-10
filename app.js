@@ -24,6 +24,24 @@ function removeGeoSampleSessionItem(key) {
   delete geoSampleSessionFallback[key];
 }
 /* =====================================
+   GLOBAL APPLICATION VARIABLES
+===================================== */
+
+const GEOSAMPLE_API_URL =
+  "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
+
+const GEOSAMPLE_SYNC_BATCH_SIZE = 25;
+
+let offlineAuthToken =
+  getGeoSampleSessionItem("geosampleOfflineToken") || "";
+
+let currentOfflineUser = null;
+
+let offlineDeviceStatus =
+  localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
+
+let syncInProgress = false;
+/* =====================================
    DEVICE IDENTIFICATION
 ===================================== */
 
