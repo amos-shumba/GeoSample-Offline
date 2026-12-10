@@ -373,15 +373,17 @@ async function loginOfflineUser(event) {
 
     message.textContent = "";
 
-  } catch (error) {
+    } catch (error) {
+    console.error("Login error:", error);
+
     message.textContent =
-      "Login process stopped: " + (error.message || "Unknown error");
+      "Login process stopped: " +
+      (error.stack || error.message || "Unknown error");
   } finally {
     button.disabled = false;
     button.textContent = "Log In";
   }
 }
-
 /* =====================================
    LOGGED-IN USER
 ===================================== */
