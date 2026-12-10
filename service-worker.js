@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "geosample-identity-v9";
+const CACHE_NAME = "geosample-identity-v10";
 
 const APP_FILES = [
   "./",
@@ -11,6 +11,7 @@ const APP_FILES = [
   "./manifest.json"
 ];
 
+/* INSTALL NEW APPLICATION CACHE */
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -20,29 +21,37 @@ self.addEventListener("install", event => {
   self.skipWaiting();
 });
 
+/* ACTIVATE NEW VERSION */
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(cacheNames =>
-      Promise.all(
-        cacheNames
-          .filter(name =>
-            name.startsWith("geosample-identity-") &&
-            name !== CACHE_NAME
-          )
-          .map(name => caches.delete(name))
+    Promise.all([
+      self.clients.claim(),
+
+      caches.keys().then(cacheNames =>
+        Promise.all(
+          cacheNames
+            .filter(name =>
+              name.startsWith("geosample-identity-") &&
+              name !== CACHE_NAME
+            )
+            .map(name => caches.delete(name))
+        )
       )
-    ).then(() => self.clients.claim())
+    ])
   );
 });
 
+/* SERVE APPLICATION FILES */
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
 
-  event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      if (cachedResponse) return cachedResponse;
+  const requestURL = new URL(event.request.url);
 
-      return fetch(event.request).then(networkResponse => {
+  if (requestURL.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then(networkResponse => {
         if (
           networkResponse &&
           networkResponse.status === 200 &&
@@ -50,13 +59,18 @@ self.addEventListener("fetch", event => {
         ) {
           const copy = networkResponse.clone();
 
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(event.request, copy)
-          );
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(event.request, copy);
+          });
         }
 
         return networkResponse;
-      }).catch(() => {
+      })
+      .catch(async () => {
+        const cachedResponse = await caches.match(event.request);
+
+        if (cachedResponse) return cachedResponse;
+
         if (event.request.mode === "navigate") {
           return caches.match("./index.html");
         }
@@ -64,7 +78,6 @@ self.addEventListener("fetch", event => {
         return new Response("Resource unavailable offline.", {
           status: 503
         });
-      });
-    })
+      })
   );
 });
