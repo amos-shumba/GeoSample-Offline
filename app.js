@@ -459,47 +459,19 @@ function registerServiceWorker() {
 ===================================== */
 
 function updateConnectionStatus() {
-alert("GeoSample JavaScript is running");
-  const element =
-    document.getElementById("connectionStatus");
+  const element = document.getElementById("connectionStatus");
 
-  if (element) {
-
-    element.textContent = navigator.onLine
-      ? "ONLINE - Local storage ready"
-      : "OFFLINE - Working on this device";
+  if (!element) {
+    console.error("GeoSample: connectionStatus element not found.");
+    return;
   }
+
+  element.textContent = navigator.onLine
+    ? "ONLINE - Local storage ready"
+    : "OFFLINE - Working on this device";
+
+  console.log("GeoSample connection status updated.");
 }
-
-window.addEventListener(
-  "online",
-  async () => {
-
-    updateConnectionStatus();
-
-    if (offlineAuthToken && currentOfflineUser) {
-
-      try {
-
-        const result =
-          await registerCurrentOfflineDevice();
-
-        updateDeviceStatusMessage(result);
-
-      } catch (error) {
-
-        console.error(error);
-      }
-    }
-  }
-);
-
-window.addEventListener(
-  "offline",
-  updateConnectionStatus
-);
-
-
 /* =====================================
    PAGE NAVIGATION
 ===================================== */
