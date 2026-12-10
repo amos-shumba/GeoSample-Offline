@@ -137,7 +137,7 @@ async function registerCurrentOfflineDevice() {
 ===================================== */
 
 document.addEventListener("DOMContentLoaded", async () => {
-
+alert("GeoSample startup event is running");
   // Attach login handler immediately
   const loginForm = document.getElementById("loginForm");
 
