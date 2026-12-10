@@ -27,7 +27,7 @@
     <h2>Geologist Login</h2>
     <p>Sign in using your existing GeoSample online account.</p>
 
-    <form id="loginForm">
+    <form id="loginForm" onsubmit="loginOfflineUser(event); return false;">
       <label for="loginUserID">User ID</label>
       <input
         type="text"
