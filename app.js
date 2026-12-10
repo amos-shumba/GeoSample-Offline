@@ -6,9 +6,8 @@ const GEOSAMPLE_API_URL =
 
 const GEOSAMPLE_SYNC_BATCH_SIZE = 25;
 
-let offlineAuthToken =
+var offlineAuthToken =
   sessionStorage.getItem("geosampleOfflineToken") || "";
-
 let currentOfflineUser = null;
 
 let offlineDeviceStatus =
