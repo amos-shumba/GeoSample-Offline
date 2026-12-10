@@ -464,7 +464,7 @@ function registerServiceWorker() {
 ===================================== */
 
 function updateConnectionStatus() {
-
+alert("GeoSample JavaScript is running");
   const element =
     document.getElementById("connectionStatus");
 
