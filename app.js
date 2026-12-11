@@ -1942,8 +1942,7 @@ function renderSampleQR(sample, containerId, showPrintButton) {
     container.innerHTML = "<p>QR library is not available.</p>";
     return;
   }
-
-  const sampleLink = buildSampleLink(sample.sampleId);
+const sampleLink = buildSampleLink(sample);
 
   const card = document.createElement("div");
   card.className = "stat-card";
@@ -2023,7 +2022,7 @@ console.log("Regenerate QR button clicked");
     qrHolder.innerHTML = "";
 
     new QRCode(qrHolder, {
-      text: buildSampleLink(sample.sampleId),
+      text: buildSampleLink(sample),
       width: 260,
       height: 260,
       colorDark: "#000000",
