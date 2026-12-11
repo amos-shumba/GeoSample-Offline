@@ -642,8 +642,6 @@ async function refreshDashboard() {
       }
     }
 
-    await updateDashboardAllocationSummary();
-
   } catch (error) {
 
     console.error("Dashboard refresh error:", error);
@@ -655,50 +653,6 @@ async function refreshDashboard() {
       message.textContent =
         "Unable to refresh dashboard counts: " + error.message;
     }
-  }
-}
-
-
-/* =====================================
-   DASHBOARD ALLOCATION SUMMARY
-===================================== */
-
-async function updateDashboardAllocationSummary() {
-
-  const summary =
-    document.getElementById("dashboardAllocationSummary");
-
-  if (!summary) return;
-
-  try {
-
-    const allocations =
-      await getAllRecords("allocations");
-
-    const onlineAllocations =
-      allocations.filter(item => item.source === "ONLINE");
-
-    const active =
-      onlineAllocations.filter(item => item.status === "ACTIVE");
-
-    const remaining =
-      active.reduce((total, item) => {
-
-        return total + Math.max(
-          0,
-          Number(item.endNumber) - Number(item.nextNumber) + 1
-        );
-
-      }, 0);
-
-    summary.textContent =
-      `${onlineAllocations.length} allocation(s) stored on this device. ` +
-      `${active.length} active allocation(s), ${remaining} Sample IDs remaining.`;
-
-  } catch (error) {
-
-    summary.textContent =
-      "Unable to read saved allocations.";
   }
 }
 
