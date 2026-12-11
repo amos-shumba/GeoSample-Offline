@@ -2113,7 +2113,7 @@ async function printSampleQR(sampleId) {
     const temporaryQR = document.createElement("div");
 
     new QRCode(temporaryQR, {
-      text: buildSampleLink(sample.sampleId),
+      text: buildSampleLink(sample),
       width: 400,
       height: 400,
       colorDark: "#000000",
