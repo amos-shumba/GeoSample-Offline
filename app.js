@@ -1648,12 +1648,10 @@ async function loadDatabaseModule() {
 
   container.innerHTML = `
 
-    <p>Search by Sample ID, project, type or site.</p>
-
     <input
       type="search"
       id="databaseSearch"
-      placeholder="Enter search term..."
+      placeholder="Search Saved Samples..."
       autocomplete="off"
     >
 
@@ -1671,6 +1669,7 @@ async function loadDatabaseModule() {
 
   await displayDatabaseSamples("");
 }
+
 
 /* =====================================
    DISPLAY AND SEARCH DATABASE SAMPLES
