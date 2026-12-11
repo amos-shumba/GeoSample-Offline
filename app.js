@@ -1648,18 +1648,12 @@ async function loadDatabaseModule() {
 
   container.innerHTML = `
 
-    <h3>Saved Samples</h3>
-
-    <p>Search and view registered samples.</p>
-
-    <label for="databaseSearch">
-      Search Samples
-    </label>
+    <p>Search by Sample ID, project, type or site.</p>
 
     <input
       type="search"
       id="databaseSearch"
-      placeholder="Enter Sample ID, project or site..."
+      placeholder="Enter search term..."
       autocomplete="off"
     >
 
