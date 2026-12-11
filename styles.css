@@ -1,53 +1,81 @@
 
+/* =====================================
+   GEOSAMPLE IDENTITY 2.0
+   MAIN APPLICATION STYLING
+===================================== */
+
 * {
   box-sizing: border-box;
+}
+
+:root {
+  --green: #174d38;
+  --dark-green: #103b2b;
+  --soft-green: #789b82;
+  --gold: #a77b4d;
+  --background: #f5f7f5;
+  --text: #26352c;
+  --muted: #657469;
+  --border: #dce6dd;
+  --white: #ffffff;
 }
 
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f5f7f5;
-  color: #26352c;
+  background: var(--background);
+  color: var(--text);
 }
 
+
+/* =====================================
+   HEADER
+===================================== */
+
 .app-header {
-  background: #174d38;
-  color: white;
+  background: var(--dark-green);
+  color: var(--white);
   text-align: center;
-  padding: 28px 15px;
+  padding: 22px 15px;
 }
 
 .app-header h1 {
-  margin: 0 0 8px;
-  font-size: 27px;
+  margin: 0 0 6px;
+  font-size: 26px;
 }
 
 .app-header p {
-  margin: 0 0 15px;
-  font-size: 13px;
+  margin: 0 0 12px;
+  font-size: 12px;
   letter-spacing: 1px;
+  color: #d4e3d8;
 }
 
 #connectionStatus {
   display: inline-block;
-  background: #103b2b;
-  padding: 7px 14px;
+  background: #174d38;
+  padding: 6px 13px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 11px;
 }
+
+
+/* =====================================
+   MAIN APPLICATION
+===================================== */
 
 main {
   max-width: 1100px;
-  margin: 25px auto;
+  margin: 22px auto;
   padding: 0 18px;
 }
 
 .page {
   display: none;
-  background: white;
-  padding: 25px;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .page.active {
@@ -55,66 +83,264 @@ main {
 }
 
 .page h2 {
-  color: #174d38;
-  margin-top: 10px;
+  color: var(--green);
+  margin: 10px 0 15px;
 }
+
+.page h3 {
+  color: var(--green);
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+
+.page p {
+  line-height: 1.5;
+}
+
+
+/* =====================================
+   DASHBOARD SECTIONS
+===================================== */
+
+.dashboard-section {
+  background: var(--white);
+  padding: 19px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid #e8eee9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.dashboard-section > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.dashboard-welcome {
+  padding: 17px 20px;
+}
+
+.dashboard-welcome p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.device-status {
+  background: #e6f1e8;
+  color: var(--green);
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+
+/* =====================================
+   DASHBOARD STATISTICS
+===================================== */
 
 .statistics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 15px;
-  margin: 22px 0 30px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
 }
 
 .stat-card {
-  background: #f4f6f3;
-  border-left: 5px solid #789b82;
-  padding: 20px;
+  background: #f0f4f0;
+  border-left: 4px solid var(--soft-green);
+  padding: 14px;
   border-radius: 7px;
+  min-width: 0;
 }
 
 .stat-card span {
   display: block;
-  font-size: 14px;
+  font-size: 12px;
   color: #526258;
+  line-height: 1.4;
 }
 
 .stat-card strong {
   display: block;
-  margin-top: 10px;
-  color: #174d38;
-  font-size: 28px;
+  margin-top: 8px;
+  color: var(--green);
+  font-size: 25px;
 }
+
+
+/* =====================================
+   OFFLINE ALLOCATION PANEL
+===================================== */
+
+.allocation-dashboard p {
+  margin-bottom: 12px;
+}
+
+.allocation-dashboard button {
+  background: var(--green);
+  width: 100%;
+  max-width: 280px;
+}
+
+.allocation-dashboard button:hover {
+  background: var(--dark-green);
+}
+
+#dashboardAllocationSummary {
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: #f4f6f3;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#dashboardAllocationSummary p {
+  margin: 0;
+}
+
+
+/* =====================================
+   SYSTEM MODULES
+===================================== */
 
 .module-buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 15px;
 }
+
+.module-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-height: 120px;
+  padding: 14px;
+  background: var(--white);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.module-card:hover {
+  background: #f4f7f4;
+  border-color: var(--soft-green);
+  color: var(--text);
+}
+
+.module-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #edf2ed;
+  color: var(--green);
+  font-size: 21px;
+}
+
+.module-card strong {
+  color: var(--green);
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.module-card small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  padding-right: 15px;
+}
+
+.module-arrow {
+  position: absolute;
+  right: 13px;
+  bottom: 12px;
+  color: var(--gold);
+  font-size: 19px;
+}
+
+
+/* =====================================
+   DASHBOARD FOOTER / LOGOUT
+===================================== */
+
+.dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.logout-button {
+  background: var(--dark-green);
+  padding: 10px 22px;
+}
+
+.logout-button:hover {
+  background: var(--green);
+}
+
+#dashboardMessage {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+
+/* =====================================
+   OTHER BUTTONS
+===================================== */
 
 button {
   border: none;
   border-radius: 6px;
-  background: #174d38;
-  color: white;
-  padding: 13px 16px;
+  background: var(--green);
+  color: var(--white);
+  padding: 12px 16px;
   font-size: 14px;
   cursor: pointer;
+  transition: background 0.2s;
 }
 
 button:hover {
-  background: #103b2b;
+  background: var(--dark-green);
 }
 
 .back-button {
-  background: #789b82;
+  background: var(--soft-green);
   margin-bottom: 15px;
 }
 
 .back-button:hover {
   background: #587b62;
 }
+
+
+/* =====================================
+   FORMS
+===================================== */
 
 input,
 select,
@@ -125,6 +351,15 @@ textarea {
   border: 1px solid #cbd5cd;
   border-radius: 5px;
   font-size: 14px;
+  background: var(--white);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(23, 77, 56, 0.1);
 }
 
 label {
@@ -134,13 +369,45 @@ label {
   color: #34483a;
 }
 
-footer {
-  margin-top: 40px;
-  padding: 22px;
-  text-align: center;
-  background: #103b2b;
-  color: white;
+
+/* =====================================
+   LOGIN PAGE
+===================================== */
+
+#login {
+  max-width: 520px;
+  margin: 20px auto;
+  padding: 25px;
+  background: var(--white);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+#login h2 {
+  margin-top: 0;
+}
+
+#login button {
+  width: 100%;
+}
+
+#loginMessage {
+  color: #a33b32;
   font-size: 13px;
+}
+
+
+/* =====================================
+   APPLICATION FOOTER
+===================================== */
+
+footer {
+  margin-top: 30px;
+  padding: 18px;
+  text-align: center;
+  background: var(--dark-green);
+  color: var(--white);
+  font-size: 12px;
 }
 
 footer p {
@@ -148,17 +415,117 @@ footer p {
   color: #d7e4da;
 }
 
-@media (max-width: 600px) {
-  .app-header h1 {
-    font-size: 22px;
-  }
 
-  .page {
-    padding: 17px;
+/* =====================================
+   TABLETS
+===================================== */
+
+@media (max-width: 800px) {
+
+  .statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   main {
-    margin: 15px auto;
+    max-width: 100%;
+  }
+
+}
+
+
+/* =====================================
+   MOBILE PHONES
+===================================== */
+
+@media (max-width: 520px) {
+
+  .app-header {
+    padding: 19px 12px;
+  }
+
+  .app-header h1 {
+    font-size: 21px;
+  }
+
+  .app-header p {
+    font-size: 10px;
+  }
+
+  main {
+    margin: 13px auto;
     padding: 0 10px;
   }
+
+  .dashboard-section {
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .section-heading h2 {
+    font-size: 18px;
+  }
+
+  .statistics {
+    gap: 9px;
+  }
+
+  .stat-card {
+    padding: 11px;
+  }
+
+  .stat-card span {
+    font-size: 11px;
+  }
+
+  .stat-card strong {
+    font-size: 22px;
+  }
+
+  .module-buttons {
+    gap: 9px;
+  }
+
+  .module-card {
+    min-height: 125px;
+    padding: 11px;
+  }
+
+  .module-card strong {
+    font-size: 12px;
+  }
+
+  .module-card small {
+    font-size: 10px;
+  }
+
+  .device-status {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+
+  .page h2 {
+    font-size: 20px;
+  }
+
+  #login {
+    padding: 19px;
+  }
+
+  .dashboard-footer {
+    flex-wrap: wrap;
+  }
+
+}
+
+
+/* =====================================
+   VERY SMALL SCREENS
+===================================== */
+
+@media (max-width: 340px) {
+
+  .module-buttons {
+    grid-template-columns: 1fr;
+  }
+
 }
