@@ -831,6 +831,7 @@ async function loadAllocationModule() {
   await displayAllocations();
 }
 
+
 /* =====================================
    RETRIEVE ONLINE ALLOCATIONS
 ===================================== */
@@ -851,20 +852,16 @@ async function retrieveOnlineAllocations(event) {
   }
 
   if (!offlineAuthToken || !currentOfflineUser) {
-
     setMessage(
       "Please log in again using your online GeoSample account."
     );
-
     return;
   }
 
   if (!navigator.onLine) {
-
     setMessage(
       "Connect to the internet to retrieve your allocations."
     );
-
     return;
   }
 
@@ -875,16 +872,12 @@ async function retrieveOnlineAllocations(event) {
 
   try {
 
-    const deviceID =
-      getOfflineDeviceID();
+    const deviceID = getOfflineDeviceID();
 
-    await geosampleApiRequest(
-      "verifyDevice",
-      {
-        token: offlineAuthToken,
-        deviceID
-      }
-    );
+    await geosampleApiRequest("verifyDevice", {
+      token: offlineAuthToken,
+      deviceID: deviceID
+    });
 
     offlineDeviceStatus = "Active";
 
@@ -897,27 +890,55 @@ async function retrieveOnlineAllocations(event) {
       button.textContent = "Retrieving allocations...";
     }
 
-    const allocationPackage =
-      await geosampleApiRequest(
-        "getAllocations",
-        {
-          token: offlineAuthToken,
-          deviceID
-        }
-      );
+    const allocationPackage = await geosampleApiRequest(
+      "getAllocations",
+      {
+        token: offlineAuthToken,
+        deviceID: deviceID
+      }
+    );
 
-    const onlineAllocations =
-      Array.isArray(allocationPackage.allocations)
-        ? allocationPackage.allocations
-        : [];
+    // Process allocations deleted by the Administrator.
+    const deletedAllocationIDs = Array.isArray(
+      allocationPackage.deletedAllocationIDs
+    )
+      ? allocationPackage.deletedAllocationIDs
+      : [];
+
+    let deletedCount = 0;
+
+    for (const allocationID of deletedAllocationIDs) {
+
+      const id = String(allocationID || "").trim();
+
+      if (!id) continue;
+
+      const existing = await getRecord("allocations", id);
+
+      if (existing) {
+        await deleteRecord("allocations", id);
+        deletedCount++;
+      }
+
+      // Registered samples are deliberately NOT deleted.
+    }
+
+    const onlineAllocations = Array.isArray(
+      allocationPackage.allocations
+    )
+      ? allocationPackage.allocations
+      : [];
 
     if (!onlineAllocations.length) {
 
       setMessage(
-        "Your device is approved, but no allocations have been assigned to you yet."
+        "No active allocations were returned. " +
+        deletedCount + " deleted allocation(s) removed from this device. " +
+        "Registered samples remain محفوظ."
       );
 
       await displayAllocations();
+      await loadRegistrationAllocations();
       await refreshDashboard();
 
       return;
@@ -932,14 +953,13 @@ async function retrieveOnlineAllocations(event) {
 
       if (!allocationId) continue;
 
-      const existing =
-        await getRecord("allocations", allocationId);
+      const existing = await getRecord(
+        "allocations",
+        allocationId
+      );
 
-      const startNumber =
-        Number(item.startNumber);
-
-      const endNumber =
-        Number(item.endNumber);
+      const startNumber = Number(item.startNumber);
+      const endNumber = Number(item.endNumber);
 
       if (
         !Number.isInteger(startNumber) ||
@@ -947,12 +967,10 @@ async function retrieveOnlineAllocations(event) {
         startNumber < 1 ||
         endNumber < startNumber
       ) {
-
         console.warn(
           "Skipping invalid online allocation:",
           item
         );
-
         continue;
       }
 
@@ -968,9 +986,12 @@ async function retrieveOnlineAllocations(event) {
         endNumber + 1
       );
 
+      const onlineStatus =
+        String(item.status || "Active").trim().toUpperCase();
+
       const allocation = {
 
-        allocationId,
+        allocationId: allocationId,
 
         project: String(item.projectName || ""),
 
@@ -986,11 +1007,11 @@ async function retrieveOnlineAllocations(event) {
           Number(item.numberingYear) ||
           new Date().getFullYear(),
 
-        startNumber,
+        startNumber: startNumber,
 
-        endNumber,
+        endNumber: endNumber,
 
-        nextNumber,
+        nextNumber: nextNumber,
 
         allocatedTo:
           String(item.userID || currentOfflineUser.userID),
@@ -1002,9 +1023,12 @@ async function retrieveOnlineAllocations(event) {
           String(item.deviceID || deviceID),
 
         status:
-          nextNumber > endNumber
+          onlineStatus === "COMPLETED" ||
+          onlineStatus === "CLOSED"
             ? "COMPLETED"
-            : "ACTIVE",
+            : nextNumber > endNumber
+              ? "COMPLETED"
+              : "ACTIVE",
 
         source: "ONLINE",
 
@@ -1013,16 +1037,15 @@ async function retrieveOnlineAllocations(event) {
           new Date().toISOString()
       };
 
-      await saveRecord(
-        "allocations",
-        allocation
-      );
+      await saveRecord("allocations", allocation);
 
       savedCount++;
     }
 
     setMessage(
-      `${savedCount} online allocation(s) retrieved and saved on this device.`
+      savedCount + " online allocation(s) retrieved and saved on this device. " +
+      deletedCount + " deleted allocation(s) removed. " +
+      "Registered samples were preserved."
     );
 
     await displayAllocations();
