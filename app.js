@@ -1769,15 +1769,30 @@ function loadCustodyModule() {
 /* =====================================
    BUILD PUBLIC ONLINE SAMPLE RECORD LINK
 ===================================== */
-
-function buildSampleLink(sampleId) {
+function buildSampleLink(sample) {
 
   const onlineGeoSampleURL =
     "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
-  const url = new URL(onlineGeoSampleURL);
+  const offlineAppURL =
+    "https://amos-shumba.github.io/GeoSample-Offline/";
 
-  url.searchParams.set("id", sampleId);
+  const syncStatus =
+    String(sample.syncStatus || "PENDING").toUpperCase();
+
+  if (syncStatus === "SYNCED") {
+
+    const url = new URL(onlineGeoSampleURL);
+    url.searchParams.set("id", sample.sampleId);
+
+    return url.toString();
+  }
+
+  const url = new URL(offlineAppURL);
+
+  url.searchParams.set("id", sample.sampleId);
+  url.searchParams.set("project", sample.project || "");
+  url.searchParams.set("status", "PENDING");
 
   return url.toString();
 }
