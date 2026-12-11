@@ -1648,21 +1648,18 @@ async function loadDatabaseModule() {
 
   container.innerHTML = `
 
-    <h3>Saved Geological Samples</h3>
+    <h3>Saved Samples</h3>
 
-    <p>
-      Search and review samples stored on this device,
-      including their synchronisation status.
-    </p>
+    <p>Search and view registered samples.</p>
 
     <label for="databaseSearch">
-      Search by Sample ID, project, type or sampling site
+      Search Samples
     </label>
 
     <input
       type="search"
       id="databaseSearch"
-      placeholder="Enter search term..."
+      placeholder="Enter Sample ID, project or site..."
       autocomplete="off"
     >
 
@@ -1680,7 +1677,6 @@ async function loadDatabaseModule() {
 
   await displayDatabaseSamples("");
 }
-
 
 /* =====================================
    DISPLAY AND SEARCH DATABASE SAMPLES
