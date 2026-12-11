@@ -22,292 +22,154 @@
 
 <main id="app">
 
-  <!-- GEOLOGIST LOGIN -->
+  <!-- LOGIN -->
   <section id="login" class="page active">
-
     <h2>Geologist Login</h2>
     <p>Sign in using your existing GeoSample online account.</p>
 
     <form id="loginForm" onsubmit="loginOfflineUser(event); return false;">
-
       <label for="loginUserID">User ID</label>
-      <input
-        type="text"
-        id="loginUserID"
-        autocomplete="username"
-        required
-        placeholder="Enter your User ID"
-      >
+      <input type="text" id="loginUserID"
+        autocomplete="username" required
+        placeholder="Enter your User ID">
 
       <label for="loginPassword">Password</label>
-      <input
-        type="password"
-        id="loginPassword"
-        autocomplete="current-password"
-        required
-        placeholder="Enter your password"
-      >
+      <input type="password" id="loginPassword"
+        autocomplete="current-password" required
+        placeholder="Enter your password">
 
-      <button type="submit" id="loginButton">
-        Log In
-      </button>
-
+      <button type="submit" id="loginButton">Log In</button>
       <p id="loginMessage" role="alert"></p>
-
     </form>
 
-    <p>
-      Only users with the Geologist role can access offline registration.
-    </p>
-
+    <p>Only users with the Geologist role can access offline registration.</p>
   </section>
 
-
-  <!-- SYSTEM DASHBOARD -->
+  <!-- DASHBOARD -->
   <section id="dashboard" class="page">
 
-    <!-- SECTION 01: DASHBOARD HEADER -->
-    <div class="dashboard-section dashboard-welcome">
-
-      <div class="section-heading">
-        <h2>System Dashboard</h2>
-        <span class="device-status">Device Approved</span>
-      </div>
-
-      <p id="loggedInUser"></p>
-
+    <div class="section-heading">
+      <h2>System Dashboard</h2>
+      <p>Your GeoSample system overview.</p>
     </div>
 
+    <p id="loggedInUser"></p>
 
-    <!-- SECTION 02: DASHBOARD STATISTICS -->
-    <div class="dashboard-section">
+    <div class="statistics">
 
-      <h3>Dashboard Statistics</h3>
+      <div class="stat-card">
+        <span>Registered Samples</span>
+        <strong id="sampleCount">0</strong>
+      </div>
 
-      <div class="statistics">
+      <div class="stat-card">
+        <span>Active Allocations</span>
+        <strong id="allocationCount">0</strong>
+      </div>
 
-        <div class="stat-card">
-          <span>Registered Samples</span>
-          <strong id="sampleCount">0</strong>
-        </div>
+      <div class="stat-card">
+        <span>Pending Records</span>
+        <strong id="pendingCount">0</strong>
+      </div>
 
-        <div class="stat-card">
-          <span>Active Allocations</span>
-          <strong id="allocationCount">0</strong>
-        </div>
-
-        <div class="stat-card">
-          <span>Pending Records</span>
-          <strong id="pendingCount">0</strong>
-        </div>
-
-        <div class="stat-card">
-          <span>Database Records</span>
-          <strong id="databaseCount">0</strong>
-        </div>
-
+      <div class="stat-card">
+        <span>Database Records</span>
+        <strong id="databaseRecordCount">0</strong>
       </div>
 
     </div>
 
-
-    <!-- SECTION 03: OFFLINE ALLOCATION -->
-    <div class="dashboard-section allocation-dashboard">
-
-      <h3>Offline Allocation</h3>
-
-      <p>
-        Retrieve your approved Sample ID allocations
-        from the main online system.
-      </p>
-
-      <button
-        type="button"
-        id="retrieveAllocationsButton"
-        onclick="retrieveOnlineAllocations()"
-      >
-        Retrieve My Allocations
-      </button>
-
-      <div id="dashboardAllocationSummary">
-        <p>No allocations retrieved yet.</p>
-      </div>
-
-    </div>
-
-
-    <!-- SECTION 04: SYSTEM MODULES -->
-    <div class="dashboard-section">
-
+    <div class="section-heading">
       <h3>System Modules</h3>
-
-      <p>Select a module to open its dedicated page.</p>
-
-      <div class="module-buttons">
-
-        <button
-          type="button"
-          class="module-card"
-          onclick="showPage('registration')"
-        >
-          <span class="module-icon">▣</span>
-          <strong>Sample Registration</strong>
-          <small>Register geological samples offline</small>
-          <span class="module-arrow">→</span>
-        </button>
-
-        <button
-          type="button"
-          class="module-card"
-          onclick="showPage('allocation')"
-        >
-          <span class="module-icon">☷</span>
-          <strong>Offline ID Allocation</strong>
-          <small>View assigned projects and Sample ID ranges</small>
-          <span class="module-arrow">→</span>
-        </button>
-
-        <button
-          type="button"
-          class="module-card"
-          onclick="showPage('qr')"
-        >
-          <span class="module-icon">▦</span>
-          <strong>QR Sample Tracking</strong>
-          <small>Identify samples using QR codes</small>
-          <span class="module-arrow">→</span>
-        </button>
-
-        <button
-          type="button"
-          class="module-card"
-          onclick="showPage('database')"
-        >
-          <span class="module-icon">▤</span>
-          <strong>Sample Database</strong>
-          <small>Search and view registered samples</small>
-          <span class="module-arrow">→</span>
-        </button>
-
-        <button
-          type="button"
-          class="module-card"
-          onclick="showPage('sync')"
-        >
-          <span class="module-icon">⟳</span>
-          <strong>Synchronisation</strong>
-          <small>Upload offline samples to the main online system</small>
-          <span class="module-arrow">→</span>
-        </button>
-
-      </div>
-
+      <p>Select a module to open its dedicated workspace.</p>
     </div>
 
-
-    <!-- LOG OUT -->
-    <div class="dashboard-footer">
-
-      <button
-        type="button"
-        class="logout-button"
-        onclick="logoutOfflineUser()"
-      >
-        Log Out
-      </button>
-
-      <p id="dashboardMessage"></p>
-
+    <div class="module-buttons">
+      <button onclick="showPage('registration')">Sample Registration</button>
+      <button onclick="showPage('allocation')">Offline ID Allocation</button>
+      <button onclick="showPage('qr')">QR Sample Tracking</button>
+      <button onclick="showPage('custody')">Sample Custody</button>
+      <button onclick="showPage('database')">Sample Database</button>
+      <button onclick="showPage('sync')">Synchronisation</button>
     </div>
+
+    <p id="dashboardMessage"></p>
+
+    <button type="button" class="logout-button"
+      onclick="logoutOfflineUser()">Log Out</button>
 
   </section>
 
-
-  <!-- OFFLINE ID ALLOCATION PAGE -->
-  <section id="allocation" class="page">
-
-    <button class="back-button" onclick="showPage('dashboard')">
-      ← Dashboard
-    </button>
-
-    <h2>Offline ID Allocation</h2>
-
-    <div id="allocationContent"></div>
-
-  </section>
-
-
-  <!-- SAMPLE REGISTRATION PAGE -->
+  <!-- SAMPLE REGISTRATION -->
   <section id="registration" class="page">
-
     <button class="back-button" onclick="showPage('dashboard')">
       ← Dashboard
     </button>
-
     <h2>Sample Registration</h2>
-
+    <p>Register geological samples and save them locally.</p>
     <div id="registrationContent"></div>
-
   </section>
 
-
-  <!-- QR SAMPLE TRACKING PAGE -->
-  <section id="qr" class="page">
-
+  <!-- OFFLINE ALLOCATION -->
+  <section id="allocation" class="page">
     <button class="back-button" onclick="showPage('dashboard')">
       ← Dashboard
     </button>
+    <h2>Offline ID Allocation</h2>
+    <p>Retrieve and manage Sample ID allocations assigned to you.</p>
+    <div id="allocationContent"></div>
+  </section>
 
+  <!-- QR TRACKING -->
+  <section id="qr" class="page">
+    <button class="back-button" onclick="showPage('dashboard')">
+      ← Dashboard
+    </button>
     <h2>QR Sample Tracking</h2>
-
+    <p>Find samples and generate or print their QR labels.</p>
     <div id="qrContent">
       <p>Search for a registered sample using its Sample ID.</p>
     </div>
-
   </section>
 
+  <!-- SAMPLE CUSTODY -->
+  <section id="custody" class="page">
+    <button class="back-button" onclick="showPage('dashboard')">
+      ← Dashboard
+    </button>
+    <h2>Sample Custody</h2>
+    <p>Record and follow the transfer of geological samples.</p>
+    <div id="custodyContent">
+      <p>Sample Custody will be developed next.</p>
+    </div>
+  </section>
 
-  <!-- SAMPLE DATABASE PAGE -->
+  <!-- SAMPLE DATABASE -->
   <section id="database" class="page">
-
     <button class="back-button" onclick="showPage('dashboard')">
       ← Dashboard
     </button>
-
     <h2>Sample Database</h2>
-
-    <p>View and search geological samples saved on this device.</p>
-
+    <p>View and search all samples saved on this device.</p>
     <div id="databaseContent"></div>
-
   </section>
 
-
-  <!-- SYNCHRONISATION PAGE -->
+  <!-- SYNCHRONISATION -->
   <section id="sync" class="page">
-
     <button class="back-button" onclick="showPage('dashboard')">
       ← Dashboard
     </button>
-
     <h2>Sample Synchronisation</h2>
-
-    <p>
-      Manage offline records and upload them to the main online system.
-    </p>
-
+    <p>Manage the transfer of offline records to the main online system.</p>
     <div id="syncContent"></div>
-
   </section>
 
 </main>
-
 
 <footer>
   GeoSample Identity 2.0
   <p>Protect and access your sample data easily and anywhere.</p>
 </footer>
-
 
 <script src="database.js"></script>
 <script src="qrcode.min.js"></script>
