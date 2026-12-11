@@ -2264,14 +2264,6 @@ async function loadSyncModule() {
 
   container.innerHTML = `
 
-    <h3>Offline Sample Synchronisation</h3>
-
-    <p>
-      Upload locally saved geological samples to the main
-      GeoSample online system when an internet connection
-      is available.
-    </p>
-
     <div class="statistics">
 
       <div class="stat-card">
@@ -2315,8 +2307,6 @@ async function loadSyncModule() {
     <p id="syncMessage" role="status"></p>
 
     <hr>
-
-    <h3>Sample Synchronisation Records</h3>
 
     <div id="syncSampleList"></div>
   `;
