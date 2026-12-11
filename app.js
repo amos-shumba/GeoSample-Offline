@@ -801,16 +801,24 @@ async function loadAllocationModule() {
 
     <h3>Allocations Stored on This Device</h3>
 
+    <p>
+      Development cleanup: allocations can be marked
+      completed even when unused Sample IDs remain.
+      Completed allocations can then be deleted.
+    </p>
+
     <div id="allocationList"></div>
   `;
 
   const button =
     document.getElementById("retrieveAllocationsPageButton");
 
-  button.addEventListener(
-    "click",
-    retrieveOnlineAllocations
-  );
+  if (button) {
+    button.addEventListener(
+      "click",
+      retrieveOnlineAllocations
+    );
+  }
 
   const statusElement =
     document.getElementById("allocationDeviceStatus");
@@ -822,7 +830,6 @@ async function loadAllocationModule() {
 
   await displayAllocations();
 }
-
 
 /* =====================================
    RETRIEVE ONLINE ALLOCATIONS
