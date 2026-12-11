@@ -1080,6 +1080,9 @@ async function displayAllocations() {
             Number(item.endNumber) - Number(item.nextNumber) + 1
           );
 
+          const completed =
+            String(item.status).toUpperCase() === "COMPLETED";
+
           return `
 
             <div class="stat-card" style="margin-bottom:12px;">
@@ -1102,6 +1105,19 @@ async function displayAllocations() {
 
               <p>Source: Main online GeoSample system</p>
 
+              ${
+                completed
+                  ? `<p><strong>Allocation completed.</strong></p>`
+                  : `
+                    <button
+                      type="button"
+                      onclick="markAllocationComplete('${escapeHTML(item.allocationId)}')"
+                    >
+                      Mark Complete
+                    </button>
+                  `
+              }
+
             </div>
           `;
 
@@ -1111,7 +1127,6 @@ async function displayAllocations() {
 
   await updateDashboardAllocationSummary();
 }
-
 
 /* =====================================
    SAMPLE REGISTRATION
