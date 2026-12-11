@@ -670,13 +670,6 @@ async function loadAllocationModule() {
 
   container.innerHTML = `
 
-    <h3>Retrieve Online Sample ID Allocations</h3>
-
-    <p>
-      Sample ID allocations are created by an Administrator
-      in the main GeoSample online system.
-    </p>
-
     <p id="allocationDeviceStatus"></p>
 
     <button
@@ -690,13 +683,7 @@ async function loadAllocationModule() {
 
     <hr>
 
-    <h3>Allocations Stored on This Device</h3>
-
-    <p>
-      Development cleanup: allocations can be marked
-      completed even when unused Sample IDs remain.
-      Completed allocations can then be deleted.
-    </p>
+    <h3>Saved Allocations</h3>
 
     <div id="allocationList"></div>
   `;
