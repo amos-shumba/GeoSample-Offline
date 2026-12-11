@@ -233,7 +233,7 @@ alert("Startup function is running");
 
   try {
     await openDatabase();
-
+alert("Local database opened successfully");
     // Refresh dashboard without preventing the login page from appearing.
     try {
       await refreshDashboard();
