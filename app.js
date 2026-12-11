@@ -3118,3 +3118,56 @@ function escapeHTML(value) {
 ===================================== */
 
 startGeoSampleApp();
+
+
+async function markAllocationComplete(allocationId) {
+
+  if (!allocationId) {
+    alert("Allocation ID is missing.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to mark this allocation as COMPLETED? " +
+    "Unused Sample IDs will remain unused."
+  );
+
+  if (!confirmed) return;
+
+  try {
+
+    const allocation =
+      await getRecord("allocations", allocationId);
+
+    if (!allocation) {
+      alert("Allocation was not found on this device.");
+      return;
+    }
+
+    if (String(allocation.status).toUpperCase() === "COMPLETED") {
+      alert("This allocation is already completed.");
+      return;
+    }
+
+    allocation.status = "COMPLETED";
+    allocation.completedAt = new Date().toISOString();
+
+    await saveRecord("allocations", allocation);
+
+    await displayAllocations();
+    await refreshDashboard();
+
+    alert(
+      "Allocation marked as COMPLETED on this device."
+    );
+
+  } catch (error) {
+
+    console.error("Allocation completion error:", error);
+
+    alert(
+      "Could not complete the allocation: " + error.message
+    );
+  }
+}
+
