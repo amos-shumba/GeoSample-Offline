@@ -3129,15 +3129,18 @@ async function markAllocationComplete(allocationId) {
 
   const confirmed = confirm(
     "Are you sure you want to mark this allocation as COMPLETED? " +
-    "Unused Sample IDs will remain unused."
+    "Unused Sample IDs will remain unused. Any registered samples " +
+    "that are still pending synchronisation must be uploaded later."
   );
 
   if (!confirmed) return;
 
   try {
 
-    const allocation =
-      await getRecord("allocations", allocationId);
+    const allocation = await getRecord(
+      "allocations",
+      allocationId
+    );
 
     if (!allocation) {
       throw new Error(
@@ -3158,7 +3161,33 @@ async function markAllocationComplete(allocationId) {
       );
     }
 
-    // Notify the online GeoSample system.
+    // Collect all locally registered samples belonging to this allocation.
+    const allSamples = await getAllRecords("samples");
+
+    const allocationSamples = allSamples.filter(sample =>
+      String(sample.allocationId || "").trim() ===
+      String(allocationId).trim()
+    );
+
+    // Prepare the sample manifest for online verification.
+    const sampleManifest = allocationSamples.map(sample => ({
+      sampleID: String(sample.sampleId || sample.sampleID || "").trim(),
+      syncStatus: String(sample.syncStatus || "PENDING").trim().toUpperCase(),
+      syncKey: String(sample.syncKey || "").trim()
+    }));
+
+    // Do not report an incomplete or unidentified sample manifest.
+    const invalidSample = sampleManifest.find(sample =>
+      !sample.sampleID || !sample.syncKey
+    );
+
+    if (invalidSample) {
+      throw new Error(
+        "A locally registered sample is missing its Sample ID or synchronisation key. " +
+        "Please check your saved samples before completing this allocation."
+      );
+    }
+
     const response = await fetch(GEOSAMPLE_API_URL, {
 
       method: "POST",
@@ -3171,7 +3200,8 @@ async function markAllocationComplete(allocationId) {
         action: "completeAllocation",
         token: offlineAuthToken,
         deviceID: deviceID,
-        allocationID: allocationId
+        allocationID: allocationId,
+        sampleManifest: sampleManifest
       })
 
     });
@@ -3201,18 +3231,28 @@ async function markAllocationComplete(allocationId) {
       );
     }
 
-    // Only update the local allocation after server confirmation.
+    // Update the local allocation only after online confirmation.
     allocation.status = "COMPLETED";
     allocation.completedAt =
       serverData.completedAt || new Date().toISOString();
+
+    allocation.sampleManifest = sampleManifest;
+    allocation.manifestReportedAt = new Date().toISOString();
 
     await saveRecord("allocations", allocation);
 
     await displayAllocations();
     await refreshDashboard();
 
+    const pendingCount = sampleManifest.filter(sample =>
+      sample.syncStatus !== "SYNCED"
+    ).length;
+
     alert(
-      "Allocation successfully marked COMPLETED online and on this device."
+      "Allocation successfully marked COMPLETED.\n\n" +
+      "Registered samples: " + sampleManifest.length +
+      "\nPending synchronisation: " + pendingCount +
+      "\nUnused Sample IDs remain unused."
     );
 
   } catch (error) {
