@@ -1935,22 +1935,22 @@ function loadCustodyModule() {
 }
 
 
+
 /* =====================================
-   BUILD SAMPLE RECORD LINK
+   BUILD PUBLIC ONLINE SAMPLE RECORD LINK
 ===================================== */
 
 function buildSampleLink(sampleId) {
 
-  const url = new URL(window.location.href);
+  const onlineGeoSampleURL =
+    "https://script.google.com/macros/s/AKfycbzV1wLbJ3_Ffwy_Uw82c4F9HwgUVXi3Y-k-l3HuOhd13g06rdS9ixNnDWSkrDgJy5ea8Q/exec";
 
-  url.search = "";
-  url.hash = "";
+  const url = new URL(onlineGeoSampleURL);
 
   url.searchParams.set("id", sampleId);
 
   return url.toString();
 }
-
 
 /* =====================================
    QR SAMPLE TRACKING
