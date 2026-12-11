@@ -1259,18 +1259,14 @@ async function saveOfflineSample(event) {
       await getRecord("allocations", allocationId);
 
     if (!allocation || allocation.status !== "ACTIVE") {
-
       message.textContent =
         "Please select a valid active allocation.";
-
       return;
     }
 
     if (allocation.nextNumber > allocation.endNumber) {
-
       message.textContent =
         "This allocation has no remaining Sample IDs.";
-
       return;
     }
 
@@ -1288,10 +1284,8 @@ async function saveOfflineSample(event) {
       document.getElementById("generatedSampleId").value;
 
     if (sampleId !== expectedId) {
-
       message.textContent =
         "Sample ID has changed. Please reselect the project.";
-
       return;
     }
 
@@ -1309,10 +1303,8 @@ async function saveOfflineSample(event) {
       longitudeText === "" ||
       accuracyText === ""
     ) {
-
       message.textContent =
         "Please provide latitude, longitude and GPS accuracy.";
-
       return;
     }
 
@@ -1325,10 +1317,8 @@ async function saveOfflineSample(event) {
       latitude < -90 ||
       latitude > 90
     ) {
-
       message.textContent =
         "Invalid latitude. Latitude must be between -90 and 90.";
-
       return;
     }
 
@@ -1337,26 +1327,20 @@ async function saveOfflineSample(event) {
       longitude < -180 ||
       longitude > 180
     ) {
-
       message.textContent =
         "Invalid longitude. Longitude must be between -180 and 180.";
-
       return;
     }
 
     if (!Number.isFinite(accuracy) || accuracy <= 0) {
-
       message.textContent =
         "Please enter a valid GPS accuracy greater than zero.";
-
       return;
     }
 
     if (accuracy > 10) {
-
       message.textContent =
         "GPS accuracy is greater than 10 metres. Please obtain a more accurate location.";
-
       return;
     }
 
@@ -1372,27 +1356,19 @@ async function saveOfflineSample(event) {
         : "";
 
     if (!sampleType || !samplingSite || !geologistName) {
-
       message.textContent =
         "Complete all required sample details. Please log in again if your Geologist name is missing.";
-
       return;
     }
 
     const sample = {
 
       sampleId,
-
       allocationId,
-
       project: allocation.project,
-
       sampleType,
-
       samplingSite,
-
       registeredBy: geologistName,
-
       leadingGeologist: geologistName,
 
       samplingMethod:
@@ -1408,17 +1384,11 @@ async function saveOfflineSample(event) {
         document.getElementById("sampleComments").value.trim(),
 
       latitude,
-
       longitude,
-
       gpsAccuracy: accuracy,
-
       gpsMethod: "MANUAL",
-
       capturedAt: new Date().toISOString(),
-
       syncStatus: "PENDING",
-
       syncAttempts: 0
     };
 
@@ -1426,10 +1396,8 @@ async function saveOfflineSample(event) {
       await getSampleById(sampleId);
 
     if (existingSample) {
-
       message.textContent =
         "This Sample ID has already been registered.";
-
       return;
     }
 
@@ -1464,7 +1432,6 @@ async function saveOfflineSample(event) {
           currentAllocation.nextNumber !== expectedNumber ||
           currentAllocation.nextNumber > currentAllocation.endNumber
         ) {
-
           failure = new Error(
             "The allocation has changed. Please select the project again."
           );
@@ -1510,6 +1477,25 @@ async function saveOfflineSample(event) {
 
     message.textContent =
       `Sample ${sampleId} saved successfully on this device.`;
+
+    // Display QR printing option
+    const qrContainer =
+      document.getElementById("latestSampleQR");
+
+    if (qrContainer) {
+
+      qrContainer.innerHTML = `
+        <p>Sample ID: <strong>${escapeHTML(sampleId)}</strong></p>
+        <button type="button" id="printSavedSampleQR">
+          Print QR Code
+        </button>
+      `;
+
+      document.getElementById("printSavedSampleQR")
+        .addEventListener("click", () => {
+          printSampleQR(sampleId);
+        });
+    }
 
     document.getElementById("sampleForm").reset();
 
