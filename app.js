@@ -2231,57 +2231,42 @@ console.log("Regenerate QR button clicked");
 
 async function printSampleQR(sampleId) {
 
-  const printWindow =
-    window.open("", "_blank");
+  const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-
     alert("Please allow pop-ups to print QR labels.");
     return;
   }
 
   try {
 
-    const sample =
-      await getSampleById(sampleId);
+    const sample = await getSampleById(sampleId);
 
     if (!sample) {
-
       printWindow.close();
       alert("Sample not found.");
       return;
     }
 
     if (typeof QRCode === "undefined") {
-
       printWindow.close();
       alert("The local QR library is not available.");
       return;
     }
 
-    const temporaryQR =
-      document.createElement("div");
+    const temporaryQR = document.createElement("div");
 
     new QRCode(temporaryQR, {
-
       text: buildSampleLink(sample.sampleId),
-
       width: 400,
-
       height: 400,
-
       colorDark: "#000000",
-
       colorLight: "#ffffff",
-
       correctLevel: QRCode.CorrectLevel.H
     });
 
-    const canvas =
-      temporaryQR.querySelector("canvas");
-
-    const image =
-      temporaryQR.querySelector("img");
+    const canvas = temporaryQR.querySelector("canvas");
+    const image = temporaryQR.querySelector("img");
 
     let qrImage = "";
 
@@ -2292,7 +2277,6 @@ async function printSampleQR(sampleId) {
     }
 
     if (!qrImage) {
-
       printWindow.close();
       alert("QR image could not be prepared.");
       return;
@@ -2300,30 +2284,23 @@ async function printSampleQR(sampleId) {
 
     const safeId = escapeHTML(sample.sampleId);
     const safeProject = escapeHTML(sample.project);
-    const safeType = escapeHTML(sample.sampleType);
     const safeSite = escapeHTML(sample.samplingSite);
 
     const labelHTML = `
-
       <!DOCTYPE html>
-
       <html>
-
       <head>
-
         <meta charset="UTF-8">
-
-        <title>GeoSample QR Label - ${safeId}</title>
+        <title>Sample QR Label - ${safeId}</title>
 
         <style>
-
           * {
             box-sizing: border-box;
           }
 
           body {
             margin: 0;
-            padding: 15px;
+            padding: 10px;
             font-family: Arial, sans-serif;
             color: #174d38;
           }
@@ -2336,9 +2313,11 @@ async function printSampleQR(sampleId) {
             text-align: center;
           }
 
-          h2 {
-            margin: 0 0 5px;
-            font-size: 15pt;
+          .qr {
+            width: 42mm;
+            height: 42mm;
+            display: block;
+            margin: 5px auto 10px;
           }
 
           .sample-id {
@@ -2347,32 +2326,13 @@ async function printSampleQR(sampleId) {
             margin: 8px 0;
           }
 
-          .qr {
-            width: 42mm;
-            height: 42mm;
-            display: block;
-            margin: 8px auto;
-          }
-
           .details {
-            font-size: 9pt;
-            line-height: 1.5;
+            font-size: 10pt;
+            line-height: 1.6;
             overflow-wrap: anywhere;
           }
 
-          .brand {
-            margin-top: 8px;
-            font-size: 10pt;
-            font-weight: bold;
-          }
-
-          .print-button {
-            margin-top: 15px;
-            padding: 10px 20px;
-          }
-
           @media print {
-
             @page {
               margin: 3mm;
             }
@@ -2384,23 +2344,12 @@ async function printSampleQR(sampleId) {
             .label {
               border: none;
             }
-
-            .print-button {
-              display: none;
-            }
           }
-
         </style>
-
       </head>
 
       <body>
-
         <div class="label">
-
-          <h2>GeoSample Identity 2.0</h2>
-
-          <div class="sample-id">${safeId}</div>
 
           <img
             class="qr"
@@ -2408,31 +2357,15 @@ async function printSampleQR(sampleId) {
             alt="Sample QR Code"
           >
 
+          <div class="sample-id">${safeId}</div>
+
           <div class="details">
-
-            <strong>Project:</strong> ${safeProject}<br>
-
-            <strong>Sample Type:</strong> ${safeType}<br>
-
-            <strong>Sampling Site:</strong> ${safeSite}
-
+            <strong>Project Name:</strong> ${safeProject}<br>
+            <strong>Site:</strong> ${safeSite}
           </div>
-
-          <div class="brand">
-            Protect and access your sample data easily and anywhere.
-          </div>
-
-          <button
-            class="print-button"
-            onclick="window.print()"
-          >
-            Print Label
-          </button>
 
         </div>
-
       </body>
-
       </html>
     `;
 
@@ -2440,15 +2373,17 @@ async function printSampleQR(sampleId) {
     printWindow.document.write(labelHTML);
     printWindow.document.close();
 
+    printWindow.onload = function () {
+      printWindow.focus();
+      printWindow.print();
+    };
+
   } catch (error) {
 
     console.error(error);
-
     printWindow.close();
 
-    alert(
-      "Unable to prepare QR label: " + error.message
-    );
+    alert("Unable to prepare QR label: " + error.message);
   }
 }
 
