@@ -517,65 +517,6 @@ function updateConnectionStatus() {
 
 
 /* =====================================
-   DASHBOARD ALLOCATION PANEL
-===================================== */
-
-function ensureDashboardAllocationPanel() {
-
-  const dashboard =
-    document.getElementById("dashboard");
-
-  if (!dashboard) return;
-
-  if (
-    document.getElementById("retrieveAllocationsButton")
-  ) return;
-
-  const statistics =
-    dashboard.querySelector(".statistics");
-
-  if (!statistics) return;
-
-  const panel =
-    document.createElement("div");
-
-  panel.id = "dashboardAllocationPanel";
-  panel.className = "dashboard-section";
-
-  panel.style.margin = "18px 0";
-  panel.style.padding = "16px";
-  panel.style.background = "#ffffff";
-  panel.style.borderRadius = "10px";
-
-  panel.innerHTML = `
-    <h3>Offline ID Allocations</h3>
-
-    <p>
-      Retrieve Sample ID allocations assigned to you
-      from the main online GeoSample system.
-    </p>
-
-    <button
-      type="button"
-      id="retrieveAllocationsButton"
-    >
-      Retrieve My Allocations
-    </button>
-
-    <p id="dashboardAllocationSummary">
-      Checking locally saved allocations...
-    </p>
-  `;
-
-  statistics.insertAdjacentElement("afterend", panel);
-
-  document
-    .getElementById("retrieveAllocationsButton")
-    .addEventListener("click", retrieveOnlineAllocations);
-}
-
-
-/* =====================================
    PAGE NAVIGATION
 ===================================== */
 
@@ -608,13 +549,9 @@ function showPage(pageId) {
     page.classList.add("active");
   }
 
-  if (pageId === "dashboard") {
-
-    ensureDashboardAllocationPanel();
-
-    refreshDashboard().catch(console.error);
-  }
-
+ if (pageId === "dashboard") {
+  refreshDashboard().catch(console.error);
+}
   if (pageId === "allocation") {
     loadAllocationModule();
   }
