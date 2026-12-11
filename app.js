@@ -208,9 +208,7 @@ async function registerCurrentOfflineDevice() {
    APPLICATION STARTUP
 ===================================== */
 
-
 async function startGeoSampleApp() {
-
   console.log("GeoSample application startup started.");
 
   updateConnectionStatus();
@@ -219,24 +217,29 @@ async function startGeoSampleApp() {
   window.addEventListener("online", updateConnectionStatus);
   window.addEventListener("offline", updateConnectionStatus);
 
-  // Check for a public pending QR link immediately.
   const params = new URLSearchParams(window.location.search);
-
   const sampleId = params.get("id");
   const project = params.get("project");
   const status = params.get("status");
 
+  // Public pending QR links do not require login.
   if (sampleId && status === "PENDING" && project !== null) {
-
     showPage("qr");
     return;
   }
 
-  try {
+  // Display the login page immediately.
+  showPage("login");
 
+  try {
     await openDatabase();
 
-    await refreshDashboard();
+    // Refresh dashboard without preventing the login page from appearing.
+    try {
+      await refreshDashboard();
+    } catch (error) {
+      console.error("Dashboard refresh error:", error);
+    }
 
     if (sampleId) {
       showPage("qr");
@@ -247,25 +250,19 @@ async function startGeoSampleApp() {
       getGeoSampleSessionItem("geosampleOfflineUser");
 
     if (offlineAuthToken && savedUser) {
-
       try {
-
         currentOfflineUser = JSON.parse(savedUser);
 
         showPage("dashboard");
         updateLoggedInUser();
 
         if (navigator.onLine) {
-
           try {
-
             const deviceResult =
               await registerCurrentOfflineDevice();
 
             updateDeviceStatusMessage(deviceResult);
-
           } catch (error) {
-
             console.error("Device verification error:", error);
 
             updateDeviceStatusMessage({
@@ -274,22 +271,14 @@ async function startGeoSampleApp() {
             });
           }
         }
-
       } catch (error) {
-
         console.error("Saved login error:", error);
 
         clearOfflineLogin();
         showPage("login");
       }
-
-    } else {
-
-      showPage("login");
     }
-
   } catch (error) {
-
     console.error("GeoSample startup error:", error);
 
     const statusElement =
@@ -310,6 +299,8 @@ async function startGeoSampleApp() {
     }
   }
 }
+
+
 /* =====================================
    DEVICE STATUS MESSAGE
 ===================================== */
