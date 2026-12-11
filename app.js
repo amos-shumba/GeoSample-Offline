@@ -2160,7 +2160,7 @@ function renderSampleQR(sample, containerId, showPrintButton) {
   regenerateButton.style.marginTop = "12px";
 
  regenerateButton.addEventListener("click", function () {
-
+console.log("Regenerate QR button clicked");
   try {
 
     qrHolder.innerHTML = "";
