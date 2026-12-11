@@ -1861,14 +1861,10 @@ async function loadQRModule() {
 /* =====================================
    FIND SAMPLE FOR QR
 ===================================== */
-
 async function findSampleForQR(sampleId) {
 
-  const message =
-    document.getElementById("qrSearchMessage");
-
-  const result =
-    document.getElementById("qrSearchResult");
+  const message = document.getElementById("qrSearchMessage");
+  const result = document.getElementById("qrSearchResult");
 
   if (!message || !result) return;
 
@@ -1881,12 +1877,38 @@ async function findSampleForQR(sampleId) {
 
   try {
 
-    const sample =
-      await getSampleById(sampleId);
+    const sample = await getSampleById(sampleId);
 
+    // Sample is not stored on this device.
+    // Check whether this is a pending QR link.
     if (!sample) {
-      message.textContent =
-        "Sample not found on this device.";
+
+      const params = new URLSearchParams(window.location.search);
+
+      const project = params.get("project");
+      const status = params.get("status");
+
+      if (status === "PENDING" && project !== null) {
+
+        message.textContent = "Sample found.";
+
+        result.innerHTML = `
+          <div class="stat-card">
+            <p><strong>Sample ID</strong></p>
+            <p>${escapeHTML(sampleId)}</p>
+
+            <p><strong>Project Name</strong></p>
+            <p>${escapeHTML(project || "Not available")}</p>
+
+            <p><strong>Status</strong></p>
+            <p>Pending Synchronisation</p>
+          </div>
+        `;
+
+        return;
+      }
+
+      message.textContent = "Sample not found on this device.";
       return;
     }
 
@@ -1913,7 +1935,6 @@ async function findSampleForQR(sampleId) {
           <p>Pending Synchronisation</p>
         </div>
       `;
-
     }
 
   } catch (error) {
