@@ -229,7 +229,11 @@ alert("Startup function is running");
   }
 
   // Display the login page immediately.
-  showPage("login");
+  document.querySelectorAll(".page").forEach(page => {
+  page.classList.remove("active");
+});
+
+document.getElementById("login").classList.add("active");
 
   try {
     await openDatabase();
