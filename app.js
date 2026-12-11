@@ -208,6 +208,7 @@ async function registerCurrentOfflineDevice() {
    APPLICATION STARTUP
 ===================================== */
 
+
 async function startGeoSampleApp() {
 
   console.log("GeoSample application startup started.");
@@ -218,15 +219,24 @@ async function startGeoSampleApp() {
   window.addEventListener("online", updateConnectionStatus);
   window.addEventListener("offline", updateConnectionStatus);
 
+  // Check for a public pending QR link immediately.
+  const params = new URLSearchParams(window.location.search);
+
+  const sampleId = params.get("id");
+  const project = params.get("project");
+  const status = params.get("status");
+
+  if (sampleId && status === "PENDING" && project !== null) {
+
+    showPage("qr");
+    return;
+  }
+
   try {
 
     await openDatabase();
 
     await refreshDashboard();
-
-    const sampleId = new URLSearchParams(
-      window.location.search
-    ).get("id");
 
     if (sampleId) {
       showPage("qr");
@@ -282,11 +292,11 @@ async function startGeoSampleApp() {
 
     console.error("GeoSample startup error:", error);
 
-    const status =
+    const statusElement =
       document.getElementById("connectionStatus");
 
-    if (status) {
-      status.textContent = navigator.onLine
+    if (statusElement) {
+      statusElement.textContent = navigator.onLine
         ? "ONLINE - Local database unavailable"
         : "OFFLINE - Local database unavailable";
     }
@@ -300,8 +310,6 @@ async function startGeoSampleApp() {
     }
   }
 }
-
-
 /* =====================================
    DEVICE STATUS MESSAGE
 ===================================== */
