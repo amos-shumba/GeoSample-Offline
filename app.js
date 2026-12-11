@@ -1801,22 +1801,43 @@ function buildSampleLink(sample) {
    QR SAMPLE TRACKING
 ===================================== */
 
-
 async function loadQRModule() {
 
-  const container =
-    document.getElementById("qrContent");
+  const container = document.getElementById("qrContent");
 
   if (!container) return;
 
+  const params = new URLSearchParams(window.location.search);
+
+  const scannedSampleId = params.get("id");
+  const project = params.get("project");
+  const status = params.get("status");
+
+  // Public pending QR display
+  if (scannedSampleId && status === "PENDING" && project !== null) {
+
+    container.innerHTML = `
+      <div class="stat-card">
+        <h2>Geological Sample Record</h2>
+
+        <p><strong>Sample ID</strong></p>
+        <p>${escapeHTML(scannedSampleId)}</p>
+
+        <p><strong>Project Name</strong></p>
+        <p>${escapeHTML(project || "Not available")}</p>
+
+        <p><strong>Status</strong></p>
+        <p>Pending Synchronisation</p>
+      </div>
+    `;
+
+    return;
+  }
+
+  // Normal QR search
   container.innerHTML = `
-
-    <p>Enter Sample ID to view or print its QR code.</p>
-
     <form id="qrSearchForm">
-
       <label for="qrSearchInput">Sample ID</label>
-
       <input
         type="text"
         id="qrSearchInput"
@@ -1824,19 +1845,15 @@ async function loadQRModule() {
         autocomplete="off"
         required
       >
-
       <button type="submit">Find Sample</button>
-
     </form>
 
     <p id="qrSearchMessage"></p>
-
     <div id="qrSearchResult"></div>
   `;
 
   document.getElementById("qrSearchForm")
     .addEventListener("submit", async event => {
-
       event.preventDefault();
 
       const sampleId =
@@ -1845,18 +1862,11 @@ async function loadQRModule() {
       await findSampleForQR(sampleId);
     });
 
-  const scannedSampleId =
-    new URLSearchParams(window.location.search).get("id");
-
   if (scannedSampleId) {
-
-    document.getElementById("qrSearchInput").value =
-      scannedSampleId;
-
+    document.getElementById("qrSearchInput").value = scannedSampleId;
     await findSampleForQR(scannedSampleId);
   }
 }
-
 
 /* =====================================
    FIND SAMPLE FOR QR
