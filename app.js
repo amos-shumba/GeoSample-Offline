@@ -520,13 +520,13 @@ function updateConnectionStatus() {
    PAGE NAVIGATION
 ===================================== */
 
+
 function showPage(pageId) {
 
   const protectedPages = [
     "dashboard",
     "allocation",
     "registration",
-    "custody",
     "database",
     "sync"
   ];
@@ -549,9 +549,10 @@ function showPage(pageId) {
     page.classList.add("active");
   }
 
- if (pageId === "dashboard") {
-  refreshDashboard().catch(console.error);
-}
+  if (pageId === "dashboard") {
+    refreshDashboard().catch(console.error);
+  }
+
   if (pageId === "allocation") {
     loadAllocationModule();
   }
@@ -562,10 +563,6 @@ function showPage(pageId) {
 
   if (pageId === "database") {
     loadDatabaseModule();
-  }
-
-  if (pageId === "custody") {
-    loadCustodyModule();
   }
 
   if (pageId === "sync") {
