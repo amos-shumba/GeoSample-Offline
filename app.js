@@ -1179,7 +1179,6 @@ async function loadRegistrationAllocations() {
     getOfflineDeviceID();
 
   const active = allocations.filter(item =>
-
     item.source === "ONLINE" &&
     item.deviceID === thisDeviceID &&
     item.status === "ACTIVE" &&
@@ -1187,7 +1186,7 @@ async function loadRegistrationAllocations() {
   );
 
   select.innerHTML =
-    '<option value="">Select project</option>';
+    '<option value="">Select project name</option>';
 
   active.forEach(item => {
 
@@ -1195,10 +1194,7 @@ async function loadRegistrationAllocations() {
       document.createElement("option");
 
     option.value = item.allocationId;
-
-    option.textContent =
-      `${item.project} (${item.prefix}) - ` +
-      `${item.endNumber - item.nextNumber + 1} IDs remaining`;
+    option.textContent = item.project;
 
     select.appendChild(option);
   });
@@ -1206,10 +1202,9 @@ async function loadRegistrationAllocations() {
   if (!active.length) {
 
     select.innerHTML =
-      '<option value="">No online allocations available. Retrieve them first.</option>';
+      '<option value="">No projects available. Retrieve allocations first.</option>';
   }
 }
-
 
 /* =====================================
    PREPARE NEXT SAMPLE ID
