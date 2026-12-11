@@ -3119,7 +3119,6 @@ function escapeHTML(value) {
 
 startGeoSampleApp();
 
-
 async function markAllocationComplete(allocationId) {
 
   if (!allocationId) {
@@ -3136,24 +3135,18 @@ async function markAllocationComplete(allocationId) {
   if (!confirmed) return;
 
   try {
-
-    const allocation = await getRecord(
-      "allocations",
-      allocationId
-    );
+    const allocation = await getRecord("allocations", allocationId);
 
     if (!allocation) {
-      throw new Error(
-        "Allocation was not found on this device."
-      );
+      throw new Error("Allocation was not found on this device.");
     }
 
-    if (
-      String(allocation.status).toUpperCase() === "COMPLETED"
-    ) {
+    if (String(allocation.status).toUpperCase() === "COMPLETED") {
       alert("This allocation is already completed.");
       return;
     }
+
+    const deviceID = getOfflineDeviceID();
 
     if (!offlineAuthToken || !deviceID) {
       throw new Error(
@@ -3161,7 +3154,6 @@ async function markAllocationComplete(allocationId) {
       );
     }
 
-    // Collect all locally registered samples belonging to this allocation.
     const allSamples = await getAllRecords("samples");
 
     const allocationSamples = allSamples.filter(sample =>
@@ -3169,14 +3161,12 @@ async function markAllocationComplete(allocationId) {
       String(allocationId).trim()
     );
 
-    // Prepare the sample manifest for online verification.
     const sampleManifest = allocationSamples.map(sample => ({
       sampleID: String(sample.sampleId || sample.sampleID || "").trim(),
       syncStatus: String(sample.syncStatus || "PENDING").trim().toUpperCase(),
       syncKey: String(sample.syncKey || "").trim()
     }));
 
-    // Do not report an incomplete or unidentified sample manifest.
     const invalidSample = sampleManifest.find(sample =>
       !sample.sampleID || !sample.syncKey
     );
@@ -3189,13 +3179,10 @@ async function markAllocationComplete(allocationId) {
     }
 
     const response = await fetch(GEOSAMPLE_API_URL, {
-
       method: "POST",
-
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
       },
-
       body: JSON.stringify({
         action: "completeAllocation",
         token: offlineAuthToken,
@@ -3203,21 +3190,16 @@ async function markAllocationComplete(allocationId) {
         allocationID: allocationId,
         sampleManifest: sampleManifest
       })
-
     });
 
     if (!response.ok) {
-      throw new Error(
-        "Online server returned HTTP " + response.status
-      );
+      throw new Error("Online server returned HTTP " + response.status);
     }
 
     const result = await response.json();
 
     if (!result.success) {
-      throw new Error(
-        result.message || "Online allocation completion failed."
-      );
+      throw new Error(result.message || "Online allocation completion failed.");
     }
 
     const serverData = result.data || {};
@@ -3231,7 +3213,6 @@ async function markAllocationComplete(allocationId) {
       );
     }
 
-    // Update the local allocation only after online confirmation.
     allocation.status = "COMPLETED";
     allocation.completedAt =
       serverData.completedAt || new Date().toISOString();
@@ -3256,15 +3237,9 @@ async function markAllocationComplete(allocationId) {
     );
 
   } catch (error) {
+    console.error("Allocation completion error:", error);
 
-    console.error(
-      "Allocation completion error:",
-      error
-    );
-
-    alert(
-      "Could not complete the allocation: " + error.message
-    );
+    alert("Could not complete the allocation: " + error.message);
   }
 }
 
