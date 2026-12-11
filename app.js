@@ -1823,6 +1823,19 @@ async function loadQRModule() {
 
   // Public pending QR display
   if (scannedSampleId && status === "PENDING" && project !== null) {
+     const dashboardButton =
+  document.getElementById("qrDashboardButton");
+
+if (dashboardButton) {
+  dashboardButton.style.display = "none";
+}
+
+const pageTitle =
+  document.getElementById("qrPageTitle");
+
+if (pageTitle) {
+  pageTitle.style.display = "none";
+}
 
     container.innerHTML = `
       <div class="stat-card">
