@@ -1847,6 +1847,7 @@ function buildSampleLink(sampleId) {
    QR SAMPLE TRACKING
 ===================================== */
 
+
 async function loadQRModule() {
 
   const container =
@@ -1856,21 +1857,18 @@ async function loadQRModule() {
 
   container.innerHTML = `
 
-    <h3>Find Geological Sample</h3>
+    <h3>Find Sample</h3>
 
-    <p>
-      Enter the Sample ID to retrieve its locally saved
-      information and generate its QR code.
-    </p>
+    <p>Enter Sample ID to view or print its QR code.</p>
 
     <form id="qrSearchForm">
 
-      <label>Sample ID</label>
+      <label for="qrSearchInput">Sample ID</label>
 
       <input
         type="text"
         id="qrSearchInput"
-        placeholder="Enter Sample ID, e.g. TC-001"
+        placeholder="Enter Sample ID"
         autocomplete="off"
         required
       >
