@@ -3140,17 +3140,71 @@ async function markAllocationComplete(allocationId) {
       await getRecord("allocations", allocationId);
 
     if (!allocation) {
-      alert("Allocation was not found on this device.");
-      return;
+      throw new Error(
+        "Allocation was not found on this device."
+      );
     }
 
-    if (String(allocation.status).toUpperCase() === "COMPLETED") {
+    if (
+      String(allocation.status).toUpperCase() === "COMPLETED"
+    ) {
       alert("This allocation is already completed.");
       return;
     }
 
+    if (!offlineAuthToken || !deviceID) {
+      throw new Error(
+        "Your login session or device identification is missing. Please log in again."
+      );
+    }
+
+    // Notify the online GeoSample system.
+    const response = await fetch(GEOSAMPLE_API_URL, {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+
+      body: JSON.stringify({
+        action: "completeAllocation",
+        token: offlineAuthToken,
+        deviceID: deviceID,
+        allocationID: allocationId
+      })
+
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        "Online server returned HTTP " + response.status
+      );
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(
+        result.message || "Online allocation completion failed."
+      );
+    }
+
+    const serverData = result.data || {};
+
+    if (
+      serverData.success !== true ||
+      String(serverData.status).toUpperCase() !== "COMPLETED"
+    ) {
+      throw new Error(
+        "The online system did not confirm allocation completion."
+      );
+    }
+
+    // Only update the local allocation after server confirmation.
     allocation.status = "COMPLETED";
-    allocation.completedAt = new Date().toISOString();
+    allocation.completedAt =
+      serverData.completedAt || new Date().toISOString();
 
     await saveRecord("allocations", allocation);
 
@@ -3158,12 +3212,15 @@ async function markAllocationComplete(allocationId) {
     await refreshDashboard();
 
     alert(
-      "Allocation marked as COMPLETED on this device."
+      "Allocation successfully marked COMPLETED online and on this device."
     );
 
   } catch (error) {
 
-    console.error("Allocation completion error:", error);
+    console.error(
+      "Allocation completion error:",
+      error
+    );
 
     alert(
       "Could not complete the allocation: " + error.message
