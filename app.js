@@ -2159,7 +2159,10 @@ function renderSampleQR(sample, containerId, showPrintButton) {
   regenerateButton.textContent = "Regenerate QR Code";
   regenerateButton.style.marginTop = "12px";
 
-  regenerateButton.addEventListener("click", () => {
+ regenerateButton.addEventListener("click", function () {
+
+  try {
+
     qrHolder.innerHTML = "";
 
     new QRCode(qrHolder, {
@@ -2170,7 +2173,17 @@ function renderSampleQR(sample, containerId, showPrintButton) {
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.H
     });
-  });
+
+    alert("QR code regenerated successfully.");
+
+  } catch (error) {
+
+    console.error("QR regeneration error:", error);
+    alert("Unable to regenerate QR code: " + error.message);
+
+  }
+
+});
 
   card.appendChild(heading);
   card.appendChild(sampleId);
