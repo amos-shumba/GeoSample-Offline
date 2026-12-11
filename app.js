@@ -1030,6 +1030,7 @@ async function displayAllocations() {
    SAMPLE REGISTRATION
 ===================================== */
 
+
 async function loadRegistrationModule() {
 
   const container =
@@ -1043,7 +1044,7 @@ async function loadRegistrationModule() {
 
     <form id="sampleForm">
 
-      <label>Project / Allocation</label>
+      <label>Project Name</label>
 
       <select id="registrationAllocation" required>
         <option value="">Loading projects...</option>
@@ -1066,7 +1067,6 @@ async function loadRegistrationModule() {
       </select>
 
       <label>Sampling Site</label>
-
       <input id="samplingSite" required>
 
       <label>Registered By / Geologist</label>
@@ -1078,30 +1078,20 @@ async function loadRegistrationModule() {
       >
 
       <label>Sampling Method</label>
-
       <input id="samplingMethod">
 
       <label>Sample Colour</label>
-
       <input id="sampleColour">
 
       <label>Geological Description / Observations</label>
-
       <textarea id="geologicalDescription" rows="4"></textarea>
 
       <label>Comments</label>
-
       <textarea id="sampleComments" rows="3"></textarea>
 
       <hr>
 
       <h3>GPS Coordinates</h3>
-
-      <p>
-        Enter GPS coordinates manually using your GPS device
-        or another GPS application. This form does not request
-        or capture your device location.
-      </p>
 
       <label>Latitude</label>
 
@@ -1133,10 +1123,6 @@ async function loadRegistrationModule() {
         placeholder="e.g. 5"
         required
       >
-
-      <p id="gpsMessage">
-        Manual GPS entry is enabled.
-      </p>
 
       <hr>
 
@@ -1174,7 +1160,6 @@ async function loadRegistrationModule() {
   await loadRegistrationAllocations();
   await loadRegisteredSamples();
 }
-
 
 /* =====================================
    LOAD AVAILABLE ONLINE ALLOCATIONS
