@@ -1853,8 +1853,6 @@ async function loadQRModule() {
 
   container.innerHTML = `
 
-    <h3>Find Sample</h3>
-
     <p>Enter Sample ID to view or print its QR code.</p>
 
     <form id="qrSearchForm">
