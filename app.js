@@ -1860,10 +1860,7 @@ async function findSampleForQR(sampleId) {
   result.innerHTML = "";
 
   if (!sampleId) {
-
-    message.textContent =
-      "Please enter a Sample ID.";
-
+    message.textContent = "Please enter a Sample ID.";
     return;
   }
 
@@ -1873,17 +1870,36 @@ async function findSampleForQR(sampleId) {
       await getSampleById(sampleId);
 
     if (!sample) {
-
       message.textContent =
-        "Sample not found on this device. This record may need to be synchronised or imported from its original device.";
-
+        "Sample not found on this device.";
       return;
     }
 
-    message.textContent =
-      "Sample found successfully.";
+    message.textContent = "Sample found successfully.";
 
-    renderSampleQR(sample, "qrSearchResult", true);
+    const syncStatus =
+      String(sample.syncStatus || "").toUpperCase();
+
+    if (syncStatus === "SYNCED") {
+
+      renderSampleQR(sample, "qrSearchResult", true);
+
+    } else {
+
+      result.innerHTML = `
+        <div class="stat-card">
+          <p><strong>Sample ID</strong></p>
+          <p>${escapeHTML(sample.sampleId)}</p>
+
+          <p><strong>Project Name</strong></p>
+          <p>${escapeHTML(sample.project || "Not available")}</p>
+
+          <p><strong>Status</strong></p>
+          <p>Pending Synchronisation</p>
+        </div>
+      `;
+
+    }
 
   } catch (error) {
 
