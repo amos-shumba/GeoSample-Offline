@@ -934,7 +934,7 @@ async function retrieveOnlineAllocations(event) {
       setMessage(
         "No active allocations were returned. " +
         deletedCount + " deleted allocation(s) removed from this device. " +
-        "Registered samples remain محفوظ."
+       "Registered samples remain safe."
       );
 
       await displayAllocations();
