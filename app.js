@@ -209,6 +209,8 @@ async function registerCurrentOfflineDevice() {
 ===================================== */
 
 async function startGeoSampleApp() {
+   console.log("GEOSAMPLE STARTUP RUNNING");
+updateConnectionStatus();
   console.log("GeoSample application startup started.");
   updateConnectionStatus();
   registerServiceWorker();
