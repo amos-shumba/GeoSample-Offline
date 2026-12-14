@@ -1241,7 +1241,6 @@ async function prepareNextSampleId() {
     sampleId;
 }
 
-
 /* =====================================
    SAVE GEOLOGICAL SAMPLE OFFLINE
 ===================================== */
@@ -1364,7 +1363,10 @@ async function saveOfflineSample(event) {
       return;
     }
 
+    // Generate a permanent synchronisation key now.
     const sample = {
+
+      syncKey: createSyncKey(),
 
       sampleId,
       allocationId,
@@ -1447,8 +1449,12 @@ async function saveOfflineSample(event) {
 
         currentAllocation.nextNumber += 1;
 
-        if (currentAllocation.nextNumber > currentAllocation.endNumber) {
-          currentAllocation.status = "COMPLETED";
+        // Exhaustion is not server-confirmed completion.
+        if (
+          currentAllocation.nextNumber >
+          currentAllocation.endNumber
+        ) {
+          currentAllocation.status = "EXHAUSTED";
         }
 
         allocationStore.put(currentAllocation);
@@ -1481,7 +1487,6 @@ async function saveOfflineSample(event) {
     message.textContent =
       `Sample ${sampleId} saved successfully on this device.`;
 
-    // Display QR printing option
     const qrContainer =
       document.getElementById("latestSampleQR");
 
