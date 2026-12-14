@@ -2491,6 +2491,8 @@ function prepareSampleForSync(sample) {
 
     gpsAccuracy: sample.gpsAccuracy,
 
+    gpsMethod: sample.gpsMethod || "MANUAL",
+
     capturedAt: sample.capturedAt,
 
     samplingMethod: sample.samplingMethod || "",
