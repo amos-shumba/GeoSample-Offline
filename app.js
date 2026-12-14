@@ -900,13 +900,13 @@ async function retrieveOnlineAllocations(event) {
         deviceID:
           String(item.deviceID || deviceID),
 
-        status:
-          onlineStatus === "COMPLETED" ||
-          onlineStatus === "CLOSED"
-            ? "COMPLETED"
-            : nextNumber > endNumber
-              ? "COMPLETED"
-              : "ACTIVE",
+      status:
+  onlineStatus === "COMPLETED" ||
+  onlineStatus === "CLOSED"
+    ? "COMPLETED"
+    : nextNumber > endNumber
+      ? "EXHAUSTED"
+      : "ACTIVE",
 
         source: "ONLINE",
 
