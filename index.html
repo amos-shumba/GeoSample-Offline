@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174d38">
 
-  <title>GeoSample Identity 2.0</title>
+  <title>GeoSample Management and Tracking System</title>
 
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="styles.css">
@@ -16,45 +16,115 @@
 
 <header class="app-header">
   <h1>GeoSample Management and Tracking System</h1>
-  <p><em>Protect and Access Your Sample Data Easily and Anywhere</em></p>
+  <p class="app-subtitle">OFFLINE SAMPLE REGISTRATION</p>
   <span id="connectionStatus">Checking connection...</span>
 </header>
+
 <main id="app">
+
   <section id="qrPublicLoading" class="page active" style="display:none;">
   </section>
 
   <!-- LOGIN -->
   <section id="login" class="page">
-    <h2>Geologist Login</h2>
-    <p>Sign in using your existing GeoSample online account.</p>
 
-    <form id="loginForm" onsubmit="loginOfflineUser(event); return false;">
-      <label for="loginUserID">User ID</label>
-      <input type="text" id="loginUserID"
-        autocomplete="username" required
-        placeholder="Enter your User ID">
+    <div class="login-card">
 
-      <label for="loginPassword">Password</label>
-      <input type="password" id="loginPassword"
-        autocomplete="current-password" required
-        placeholder="Enter your password">
+      <div class="login-heading">
+        <div class="login-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img">
+            <path d="M3 19h18L14 7l-4 7-3-4-4 9Z"/>
+            <path d="m10 14 2 2 2-3"/>
+          </svg>
+        </div>
 
-      <button type="submit" id="loginButton">Log In</button>
-      <p id="loginMessage" role="alert"></p>
-    </form>
+        <h2>Geologist Login</h2>
 
-    <p>Only users with the Geologist role can access offline registration.</p>
+        <p>
+          Sign in using your existing GeoSample online account.
+        </p>
+      </div>
+
+      <form id="loginForm" onsubmit="loginOfflineUser(event); return false;">
+
+        <div class="login-field">
+          <label for="loginUserID">User ID</label>
+
+          <div class="login-input-wrap">
+            <span class="login-field-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+              </svg>
+            </span>
+
+            <input
+              type="text"
+              id="loginUserID"
+              autocomplete="username"
+              required
+              placeholder="Enter your User ID">
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label for="loginPassword">Password</label>
+
+          <div class="login-input-wrap">
+            <span class="login-field-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="4" y="10" width="16" height="11" rx="2"/>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                <path d="M12 14v3"/>
+              </svg>
+            </span>
+
+            <input
+              type="password"
+              id="loginPassword"
+              autocomplete="current-password"
+              required
+              placeholder="Enter your password">
+          </div>
+        </div>
+
+        <button type="submit" id="loginButton" class="login-submit">
+          Log In
+        </button>
+
+        <p id="loginMessage" role="alert"></p>
+
+      </form>
+
+      <div class="login-security-notice">
+        <div class="security-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/>
+            <path d="m8.5 12 2.3 2.3 4.8-5"/>
+          </svg>
+        </div>
+
+        <div>
+          <strong>Access restriction</strong>
+          <p>
+            Only users with the Geologist role can access offline registration.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
   </section>
 
   <!-- DASHBOARD -->
   <section id="dashboard" class="page">
-<div class="section-heading">
-  <h2>System Dashboard</h2>
-</div>
-  
+
+    <div class="section-heading">
+      <h2>System Dashboard</h2>
+    </div>
+
     <p id="loggedInUser"></p>
 
-    <!-- DASHBOARD STATISTICS -->
     <div class="statistics">
 
       <div class="stat-card">
@@ -74,8 +144,6 @@
 
     </div>
 
-    <!-- SYSTEM MODULES -->
- 
     <div class="module-buttons">
       <button onclick="showPage('registration')">Sample Registration</button>
       <button onclick="showPage('allocation')">Offline ID Allocation</button>
@@ -111,23 +179,23 @@
     <div id="allocationContent"></div>
   </section>
 
- <!-- QR TRACKING -->
-<section id="qr" class="page">
+  <!-- QR TRACKING -->
+  <section id="qr" class="page">
 
-  <button
-    id="qrDashboardButton"
-    class="back-button"
-    onclick="showPage('dashboard')">
-    ← Dashboard
-  </button>
+    <button
+      id="qrDashboardButton"
+      class="back-button"
+      onclick="showPage('dashboard')">
+      ← Dashboard
+    </button>
 
-  <h2 id="qrPageTitle">QR Sample Tracking</h2>
+    <h2 id="qrPageTitle">QR Sample Tracking</h2>
 
-  <div id="qrContent">
-    <p>Search for a registered sample using its Sample ID.</p>
-  </div>
+    <div id="qrContent">
+      <p>Search for a registered sample using its Sample ID.</p>
+    </div>
 
-</section>
+  </section>
 
   <!-- SAMPLE DATABASE -->
   <section id="database" class="page">
@@ -151,12 +219,13 @@
 
 </main>
 
-
 <script src="database.js"></script>
 <script src="qrcode.min.js"></script>
 <script src="app.js"></script>
+
 <script>
   console.log("GeoSample app.js loaded successfully");
 </script>
+
 </body>
 </html>
