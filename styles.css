@@ -637,3 +637,9 @@ footer p {
     padding: 18px 14px;
   }
 }
+
+/* REMOVE DECORATIVE LOGIN ICONS */
+#login .login-icon,
+#login .login-input-wrap svg {
+  display: none !important;
+}
