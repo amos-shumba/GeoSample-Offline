@@ -22,6 +22,7 @@
 
 <main id="app">
 
+  <!-- PUBLIC QR LOADING -->
   <section id="qrPublicLoading" class="page active" style="display:none;">
   </section>
 
@@ -31,32 +32,23 @@
     <div class="login-card">
 
       <div class="login-heading">
-        <div class="login-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" role="img">
-            <path d="M3 19h18L14 7l-4 7-3-4-4 9Z"/>
-            <path d="m10 14 2 2 2-3"/>
-          </svg>
-        </div>
 
         <h2>Geologist Login</h2>
 
         <p>
           Sign in using your existing GeoSample online account.
         </p>
+
       </div>
 
       <form id="loginForm" onsubmit="loginOfflineUser(event); return false;">
 
+        <!-- USER ID -->
         <div class="login-field">
+
           <label for="loginUserID">User ID</label>
 
           <div class="login-input-wrap">
-            <span class="login-field-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="8" r="4"/>
-                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
-              </svg>
-            </span>
 
             <input
               type="text"
@@ -64,20 +56,17 @@
               autocomplete="username"
               required
               placeholder="Enter your User ID">
+
           </div>
+
         </div>
 
+        <!-- PASSWORD -->
         <div class="login-field">
+
           <label for="loginPassword">Password</label>
 
           <div class="login-input-wrap">
-            <span class="login-field-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <rect x="4" y="10" width="16" height="11" rx="2"/>
-                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                <path d="M12 14v3"/>
-              </svg>
-            </span>
 
             <input
               type="password"
@@ -85,31 +74,38 @@
               autocomplete="current-password"
               required
               placeholder="Enter your password">
+
           </div>
+
         </div>
 
-        <button type="submit" id="loginButton" class="login-submit">
+        <!-- LOGIN BUTTON -->
+        <button
+          type="submit"
+          id="loginButton"
+          class="login-submit">
+
           Log In
+
         </button>
 
         <p id="loginMessage" role="alert"></p>
 
       </form>
 
+      <!-- SECURITY NOTICE -->
       <div class="login-security-notice">
-        <div class="security-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/>
-            <path d="m8.5 12 2.3 2.3 4.8-5"/>
-          </svg>
-        </div>
 
         <div>
+
           <strong>Access restriction</strong>
+
           <p>
             Only users with the Geologist role can access offline registration.
           </p>
+
         </div>
+
       </div>
 
     </div>
@@ -145,38 +141,82 @@
     </div>
 
     <div class="module-buttons">
-      <button onclick="showPage('registration')">Sample Registration</button>
-      <button onclick="showPage('allocation')">Offline ID Allocation</button>
-      <button onclick="showPage('qr')">QR Sample Tracking</button>
-      <button onclick="showPage('custody')">Sample Custody</button>
-      <button onclick="showPage('database')">Sample Database</button>
-      <button onclick="showPage('sync')">Synchronisation</button>
+
+      <button onclick="showPage('registration')">
+        Sample Registration
+      </button>
+
+      <button onclick="showPage('allocation')">
+        Offline ID Allocation
+      </button>
+
+      <button onclick="showPage('qr')">
+        QR Sample Tracking
+      </button>
+
+      <button onclick="showPage('custody')">
+        Sample Custody
+      </button>
+
+      <button onclick="showPage('database')">
+        Sample Database
+      </button>
+
+      <button onclick="showPage('sync')">
+        Synchronisation
+      </button>
+
     </div>
 
     <p id="dashboardMessage"></p>
 
-    <button type="button" class="logout-button"
-      onclick="logoutOfflineUser()">Log Out</button>
+    <button
+      type="button"
+      class="logout-button"
+      onclick="logoutOfflineUser()">
+
+      Log Out
+
+    </button>
 
   </section>
 
   <!-- SAMPLE REGISTRATION -->
   <section id="registration" class="page">
-    <button class="back-button" onclick="showPage('dashboard')">
-      ← Dashboard
+
+    <button
+      class="back-button"
+      onclick="showPage('dashboard')">
+
+      Dashboard
+
     </button>
+
     <h2>Sample Registration</h2>
+
     <div id="registrationContent"></div>
+
   </section>
 
   <!-- OFFLINE ALLOCATION -->
   <section id="allocation" class="page">
-    <button class="back-button" onclick="showPage('dashboard')">
-      ← Dashboard
+
+    <button
+      class="back-button"
+      onclick="showPage('dashboard')">
+
+      Dashboard
+
     </button>
+
     <h2>Offline ID Allocation</h2>
-    <p>Retrieve and manage Sample ID allocations assigned to you.</p>
+
+    <p>
+      Retrieve and manage Sample ID allocations assigned to you.
+    </p>
+
     <div id="allocationContent"></div>
+
   </section>
 
   <!-- QR TRACKING -->
@@ -186,39 +226,68 @@
       id="qrDashboardButton"
       class="back-button"
       onclick="showPage('dashboard')">
-      ← Dashboard
+
+      Dashboard
+
     </button>
 
     <h2 id="qrPageTitle">QR Sample Tracking</h2>
 
     <div id="qrContent">
-      <p>Search for a registered sample using its Sample ID.</p>
+
+      <p>
+        Search for a registered sample using its Sample ID.
+      </p>
+
     </div>
 
   </section>
 
   <!-- SAMPLE DATABASE -->
   <section id="database" class="page">
-    <button class="back-button" onclick="showPage('dashboard')">
-      ← Dashboard
+
+    <button
+      class="back-button"
+      onclick="showPage('dashboard')">
+
+      Dashboard
+
     </button>
+
     <h2>Sample Database</h2>
-    <p>View and search all samples saved on this device.</p>
+
+    <p>
+      View and search all samples saved on this device.
+    </p>
+
     <div id="databaseContent"></div>
+
   </section>
 
   <!-- SYNCHRONISATION -->
   <section id="sync" class="page">
-    <button class="back-button" onclick="showPage('dashboard')">
-      ← Dashboard
+
+    <button
+      class="back-button"
+      onclick="showPage('dashboard')">
+
+      Dashboard
+
     </button>
+
     <h2>Sample Synchronisation</h2>
-    <p>Manage the transfer of offline records to the main online system.</p>
+
+    <p>
+      Manage the transfer of offline records to the main online system.
+    </p>
+
     <div id="syncContent"></div>
+
   </section>
 
 </main>
 
+<!-- APPLICATION SCRIPTS -->
 <script src="database.js"></script>
 <script src="qrcode.min.js"></script>
 <script src="app.js"></script>
