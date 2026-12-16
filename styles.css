@@ -643,3 +643,25 @@ footer p {
 #login .login-input-wrap svg {
   display: none !important;
 }
+
+
+.back-welcome-btn {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 20px auto 0;
+  padding: 12px 18px;
+  background: #ffffff;
+  color: #174d38;
+  border: 1px solid #174d38;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.back-welcome-btn:hover {
+  background: #174d38;
+  color: #ffffff;
+}
