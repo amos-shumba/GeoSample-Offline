@@ -238,7 +238,9 @@ document.getElementById("login").classList.add("active");
 
   try {
    await openDatabase();
-
+console.log("DATABASE OPENED SUCCESSFULLY");
+showPage("login");
+console.log("LOGIN PAGE ACTIVATED");
     if (sampleId) {
       showPage("qr");
       return;
