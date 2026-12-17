@@ -99,6 +99,10 @@ function getOfflineDeviceID() {
     );
 
     setGeoSampleLocalItem("geosampleDeviceID", deviceID);
+     console.log(
+  "Saved GeoSample Device ID:",
+  getGeoSampleLocalItem("geosampleDeviceID")
+);
   }
 
   return deviceID;
