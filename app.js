@@ -88,7 +88,7 @@ let syncInProgress = false;
 
 function getOfflineDeviceID() {
 
-  let deviceID = localStorage.getItem("geosampleDeviceID");
+  let deviceID = getGeoSampleLocalItem("geosampleDeviceID"),
 
   if (!deviceID) {
 
@@ -98,7 +98,7 @@ function getOfflineDeviceID() {
         : Date.now() + "-" + Math.random().toString(36).slice(2, 12)
     );
 
-    localStorage.setItem("geosampleDeviceID", deviceID);
+    setGeoSampleLocalItem("geosampleDeviceID", deviceID);
   }
 
   return deviceID;
@@ -222,8 +222,7 @@ async function registerCurrentOfflineDevice() {
 
   offlineDeviceStatus = result.status || "UNKNOWN";
 
-  localStorage.setItem(
-    "geosampleDeviceStatus",
+ getGeoSampleLocalItem("geosampleDeviceStatus")
     offlineDeviceStatus
   );
 
@@ -782,10 +781,10 @@ async function retrieveOnlineAllocations(event) {
 
     offlineDeviceStatus = "Active";
 
-    localStorage.setItem(
-      "geosampleDeviceStatus",
-      offlineDeviceStatus
-    );
+   setGeoSampleLocalItem(
+  "geosampleDeviceStatus",
+  offlineDeviceStatus
+);
 
     if (button) {
       button.textContent = "Retrieving allocations...";
