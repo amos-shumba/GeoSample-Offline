@@ -237,13 +237,7 @@ updateConnectionStatus();
 document.getElementById("login").classList.add("active");
 
   try {
-    await openDatabase();
-    // Refresh dashboard without preventing the login page from appearing.
-    try {
-      await refreshDashboard();
-    } catch (error) {
-      console.error("Dashboard refresh error:", error);
-    }
+   await openDatabase();
 
     if (sampleId) {
       showPage("qr");
