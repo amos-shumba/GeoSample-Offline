@@ -88,7 +88,7 @@ let syncInProgress = false;
 
 function getOfflineDeviceID() {
 
-  let deviceID = getGeoSampleLocalItem("geosampleDeviceID"),
+  let deviceID = getGeoSampleLocalItem("geosampleDeviceID");
 
   if (!deviceID) {
 
