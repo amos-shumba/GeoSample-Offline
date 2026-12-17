@@ -9,6 +9,7 @@
 ===================================== */
 
 const geoSampleSessionFallback = {};
+const geoSampleLocalFallback = {};
 
 function getGeoSampleSessionItem(key) {
   try {
@@ -22,7 +23,7 @@ function setGeoSampleSessionItem(key, value) {
   try {
     window.sessionStorage.setItem(key, value);
   } catch (error) {
-    geoSampleSessionFallback[key] = value;
+    geoSampleSessionFallback[key] = String(value);
   }
 }
 
@@ -34,6 +35,33 @@ function removeGeoSampleSessionItem(key) {
   }
 }
 
+/* =====================================
+   SAFE LOCAL STORAGE
+===================================== */
+
+function getGeoSampleLocalItem(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (error) {
+    return geoSampleLocalFallback[key] || null;
+  }
+}
+
+function setGeoSampleLocalItem(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    geoSampleLocalFallback[key] = String(value);
+  }
+}
+
+function removeGeoSampleLocalItem(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    delete geoSampleLocalFallback[key];
+  }
+}
 
 /* =====================================
    ONLINE CONNECTION
@@ -50,10 +78,9 @@ var offlineAuthToken =
 var currentOfflineUser = null;
 
 let offlineDeviceStatus =
-  localStorage.getItem("geosampleDeviceStatus") || "UNKNOWN";
+  getGeoSampleLocalItem("geosampleDeviceStatus") || "UNKNOWN";
 
 let syncInProgress = false;
-
 
 /* =====================================
    DEVICE IDENTIFICATION
