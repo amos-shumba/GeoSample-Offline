@@ -222,10 +222,10 @@ async function registerCurrentOfflineDevice() {
 
   offlineDeviceStatus = result.status || "UNKNOWN";
 
- getGeoSampleLocalItem("geosampleDeviceStatus")
-    offlineDeviceStatus
-  );
-
+ setGeoSampleLocalItem(
+  "geosampleDeviceStatus",
+  offlineDeviceStatus
+);
   return result;
 }
 
