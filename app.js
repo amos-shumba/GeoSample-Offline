@@ -428,7 +428,10 @@ async function loginOfflineUser(event) {
       "geosampleOfflineUser",
       JSON.stringify(currentOfflineUser)
     );
-
+setGeoSampleSessionItem(
+  "geosampleOfflineSessionExpiresAt",
+  Date.now() + (7 * 24 * 60 * 60 * 1000)
+);
     message.textContent =
       "Registering this device...";
 
