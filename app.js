@@ -29,7 +29,7 @@ function setGeoSampleSessionItem(key, value) {
 
 function removeGeoSampleSessionItem(key) {
   try {
-    window.sessionStorage.removeItem(key);
+    window.localStorage.removeItem(key);
   } catch (error) {
     delete geoSampleSessionFallback[key];
   }
