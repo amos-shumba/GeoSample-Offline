@@ -238,10 +238,11 @@ async function registerCurrentOfflineDevice() {
 ===================================== */
 
 async function startGeoSampleApp() {
-   console.log("GEOSAMPLE STARTUP RUNNING");
-updateConnectionStatus();
-  console.log("GeoSample application startup started.");
+  console.log("GEOSAMPLE STARTUP RUNNING");
+
   updateConnectionStatus();
+  console.log("GeoSample application startup started.");
+
   registerServiceWorker();
 
   window.addEventListener("online", updateConnectionStatus);
@@ -260,37 +261,36 @@ updateConnectionStatus();
 
   // Display the login page immediately.
   document.querySelectorAll(".page").forEach(page => {
-  page.classList.remove("active");
-});
+    page.classList.remove("active");
+  });
 
-document.getElementById("login").classList.add("active");
+  document.getElementById("login").classList.add("active");
 
   try {
-   await openDatabase();
-console.log("DATABASE OPENED SUCCESSFULLY");
-showPage("login");
-console.log("LOGIN PAGE ACTIVATED");
+    await openDatabase();
+
+    console.log("DATABASE OPENED SUCCESSFULLY");
+
+    showPage("login");
+    console.log("LOGIN PAGE ACTIVATED");
+
     if (sampleId) {
       showPage("qr");
       return;
     }
 
-   const savedUser =
-  getGeoSampleSessionItem("geosampleOfflineUser");
+    const savedUser =
+      getGeoSampleSessionItem("geosampleOfflineUser");
 
-const sessionExpiresAt = Number(
-  getGeoSampleSessionItem("geosampleOfflineSessionExpiresAt") || 0
-);
+    const sessionExpiresAt = Number(
+      getGeoSampleSessionItem("geosampleOfflineSessionExpiresAt") || 0
+    );
 
-if (
-  offlineAuthToken &&
-  savedUser &&
-  sessionExpiresAt > Date.now()
-) {
-   else {
-  clearOfflineLogin();
-  showPage("login");
-}
+    if (
+      offlineAuthToken &&
+      savedUser &&
+      sessionExpiresAt > Date.now()
+    ) {
       try {
         currentOfflineUser = JSON.parse(savedUser);
 
@@ -303,6 +303,7 @@ if (
               await registerCurrentOfflineDevice();
 
             updateDeviceStatusMessage(deviceResult);
+
           } catch (error) {
             console.error("Device verification error:", error);
 
@@ -312,13 +313,19 @@ if (
             });
           }
         }
+
       } catch (error) {
         console.error("Saved login error:", error);
 
         clearOfflineLogin();
         showPage("login");
       }
+
+    } else {
+      clearOfflineLogin();
+      showPage("login");
     }
+
   } catch (error) {
     console.error("GeoSample startup error:", error);
 
@@ -340,7 +347,6 @@ if (
     }
   }
 }
-
 
 /* =====================================
    DEVICE STATUS MESSAGE
