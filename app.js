@@ -492,7 +492,6 @@ function updateLoggedInUser() {
 /* =====================================
    CLEAR LOGIN
 ===================================== */
-
 function clearOfflineLogin() {
 
   offlineAuthToken = "";
@@ -500,6 +499,7 @@ function clearOfflineLogin() {
 
   removeGeoSampleSessionItem("geosampleOfflineToken");
   removeGeoSampleSessionItem("geosampleOfflineUser");
+  removeGeoSampleSessionItem("geosampleOfflineSessionExpiresAt");
 }
 
 
