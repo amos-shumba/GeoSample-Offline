@@ -287,6 +287,10 @@ if (
   savedUser &&
   sessionExpiresAt > Date.now()
 ) {
+   else {
+  clearOfflineLogin();
+  showPage("login");
+}
       try {
         currentOfflineUser = JSON.parse(savedUser);
 
