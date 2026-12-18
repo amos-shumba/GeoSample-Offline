@@ -275,10 +275,18 @@ console.log("LOGIN PAGE ACTIVATED");
       return;
     }
 
-    const savedUser =
-      getGeoSampleSessionItem("geosampleOfflineUser");
+   const savedUser =
+  getGeoSampleSessionItem("geosampleOfflineUser");
 
-    if (offlineAuthToken && savedUser) {
+const sessionExpiresAt = Number(
+  getGeoSampleSessionItem("geosampleOfflineSessionExpiresAt") || 0
+);
+
+if (
+  offlineAuthToken &&
+  savedUser &&
+  sessionExpiresAt > Date.now()
+) {
       try {
         currentOfflineUser = JSON.parse(savedUser);
 
