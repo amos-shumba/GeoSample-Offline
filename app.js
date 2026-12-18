@@ -13,7 +13,7 @@ const geoSampleLocalFallback = {};
 
 function getGeoSampleSessionItem(key) {
   try {
-    return window.sessionStorage.getItem(key);
+    return window.localStorage.getItem(key);
   } catch (error) {
     return geoSampleSessionFallback[key] || null;
   }
