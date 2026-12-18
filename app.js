@@ -49,12 +49,11 @@ function getGeoSampleLocalItem(key) {
 
 function setGeoSampleLocalItem(key, value) {
   try {
-    window.localStorage.setItem(key, value);
+    window.localStorage.setItem(key, String(value));
   } catch (error) {
     geoSampleLocalFallback[key] = String(value);
   }
 }
-
 function removeGeoSampleLocalItem(key) {
   try {
     window.localStorage.removeItem(key);
