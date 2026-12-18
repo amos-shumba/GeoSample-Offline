@@ -21,7 +21,7 @@ function getGeoSampleSessionItem(key) {
 
 function setGeoSampleSessionItem(key, value) {
   try {
-    window.sessionStorage.setItem(key, value);
+    window.localStorage.setItem(key, String(value));
   } catch (error) {
     geoSampleSessionFallback[key] = String(value);
   }
